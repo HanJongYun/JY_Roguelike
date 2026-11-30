@@ -10,7 +10,6 @@
 #include "Interfaces/JY_InterfaceUtils.h"
 #include "Mass/Core/JY_MassEnemySubsystem.h"
 #include "System/JY_GameplayTags.h"
-#include "System/JY_LogChannels.h"
 #include "AbilitySystemGlobals.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/OverlapResult.h"
@@ -363,15 +362,9 @@ FJY_DamageResult UJY_CombatQuerySubsystem::ComputeDamage(const FJY_HitPayload& P
 		const int32 ElementIncreaseRate = OwnedBlessingComponent->GetElementIncreaseRate(Payload.ElementTag);
 		const int32 DuoIncreaseRate = OwnedBlessingComponent->GetDuoIncreaseRate(Payload.ElementTag, TargetStatusTags);
 		DamageInput.IncreaseRate = ActionIncreaseRate + ElementIncreaseRate + DuoIncreaseRate;
-		UE_LOG(LogJY, Warning, TEXT("[JY_QA][Server] 타격 증가분: 행동=%d 계열=%d Duo=%d 속성=%s 대상상태=%s"), ActionIncreaseRate, ElementIncreaseRate, DuoIncreaseRate, *Payload.ElementTag.ToString(), *TargetStatusTags.ToStringSimple());
 	}
 
-	const FJY_DamageResult DamageResult = CalculateDamage(DamageInput);
-	if (Payload.DamageType == EJY_DamageType::Strike)
-	{
-		UE_LOG(LogJY, Warning, TEXT("[JY_QA][Server] 타격 피해=%.2f 치명=%d"), DamageResult.Damage, DamageResult.bCritical == true ? 1 : 0);
-	}
-	return DamageResult;
+	return CalculateDamage(DamageInput);
 }
 
 // [Server]

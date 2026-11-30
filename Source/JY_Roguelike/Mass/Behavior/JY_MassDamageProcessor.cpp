@@ -8,7 +8,6 @@
 #include "MassExecutionContext.h"
 #include "MassSignalSubsystem.h"
 #include "System/JY_AssetManager.h"
-#include "System/JY_LogChannels.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_MassDamageProcessor)
 
@@ -135,7 +134,6 @@ void UJY_MassDamageProcessor::Execute(FMassEntityManager& EntityManager, FMassEx
 				{
 					/* 건 쪽이 계산해 넘긴 틱 피해 — 저항이 생기면 여기서 곱한다 */
 					TotalDamage += Slot.Magnitude;
-					UE_LOG(LogJY, Warning, TEXT("[JY_QA][Server] 상태이상 틱: %s 피해=%.2f"), *StatusEffectEntry.StatusTag.ToString(), Slot.Magnitude);
 					Slot.NextTickSeconds += StatusEffectEntry.MassTickIntervalSeconds;
 				}
 

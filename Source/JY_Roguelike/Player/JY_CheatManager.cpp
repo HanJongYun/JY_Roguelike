@@ -1,7 +1,6 @@
 #include "Player/JY_CheatManager.h"
 #include "Player/JY_PlayerState.h"
 #include "AbilitySystem/JY_AbilitySystemComponent.h"
-#include "Blessing/JY_BlessingDefinition.h"
 #include "Blessing/JY_OwnedBlessingComponent.h"
 #include "Combat/JY_CombatQuerySubsystem.h"
 #include "Interfaces/JY_HitReactable.h"
@@ -81,24 +80,50 @@ void UJY_CheatManager::ApplyHealthDelta(float Delta)
 }
 
 // [Server]
-void UJY_CheatManager::JYGiveBlessing(const FString& BlessingName)
+void UJY_CheatManager::JYGiveBlessing(const FString& ElementName, const FString& ActionName)
 {
-	const FString AssetName = TEXT("DA_JY_Blessing_") + BlessingName;
-	const UJY_GameData* GameData = UJY_AssetManager::Get().GetGameData();
-	for (const UJY_BlessingDefinition* Blessing : GameData->BlessingDefinitions)
-	{
-		if (Blessing->GetName().Equals(AssetName, ESearchCase::IgnoreCase) == false)
-			continue;
-
-		const APlayerController* PlayerController = GetOuterAPlayerController();
-		const APawn* Pawn = PlayerController->GetPawn();
-		if (Pawn == nullptr)
-			return;
-
-		UJY_OwnedBlessingComponent* OwnedBlessingComponent = Pawn->FindComponentByClass<UJY_OwnedBlessingComponent>();
-		OwnedBlessingComponent->AddBlessing(Blessing);
+	const FString ElementTagName = TEXT("Element.") + ElementName;
+	const FString ActionTagName = TEXT("Skill.") + ActionName;
+	const FGameplayTag ElementTag = FGameplayTag::RequestGameplayTag(FName(*ElementTagName), false);
+	const FGameplayTag ActionTag = FGameplayTag::RequestGameplayTag(FName(*ActionTagName), false);
+	if (ensureMsgf(ElementTag.IsValid() == true && ActionTag.IsValid() == true, TEXT("JYGiveBlessing: 없는 태그 %s 또는 %s"), *ElementTagName, *ActionTagName) == false)
 		return;
-	}
+
+	UJY_OwnedBlessingComponent* OwnedBlessingComponent = GetOwnedBlessingComponent();
+	if (OwnedBlessingComponent == nullptr)
+		return;
+
+	OwnedBlessingComponent->AddBlessing(ElementTag, ActionTag);
+}
+
+// [Server]
+void UJY_CheatManager::JYGivePassive(const FString& ElementName)
+{
+	const FString ElementTagName = TEXT("Element.") + ElementName;
+	const FGameplayTag ElementTag = FGameplayTag::RequestGameplayTag(FName(*ElementTagName), false);
+	if (ensureMsgf(ElementTag.IsValid() == true, TEXT("JYGivePassive: 없는 태그 %s"), *ElementTagName) == false)
+		return;
+
+	UJY_OwnedBlessingComponent* OwnedBlessingComponent = GetOwnedBlessingComponent();
+	if (OwnedBlessingComponent == nullptr)
+		return;
+
+	OwnedBlessingComponent->AddPassiveBlessing(ElementTag);
+}
+
+// [Server]
+void UJY_CheatManager::JYGiveDuo(const FString& DuoName)
+{
+	const FString DuoTagName = TEXT("Blessing.Duo.") + DuoName;
+	const FGameplayTag DuoTag = FGameplayTag::RequestGameplayTag(FName(*DuoTagName), false);
+	if (ensureMsgf(DuoTag.IsValid() == true, TEXT("JYGiveDuo: 없는 태그 %s"), *DuoTagName) == false)
+		return;
+
+	UJY_OwnedBlessingComponent* OwnedBlessingComponent = GetOwnedBlessingComponent();
+	if (OwnedBlessingComponent == nullptr)
+		return;
+
+	OwnedBlessingComponent->AddDuoBlessing(DuoTag);
 }
 
 // [Server]
@@ -431,4 +456,15 @@ void UJY_CheatManager::SendFlowFieldDebugLines()
 AJY_PlayerState* UJY_CheatManager::GetJYPlayerState() const
 {
 	return GetOuterAPlayerController()->GetPlayerState<AJY_PlayerState>();
+}
+
+// [Server]
+UJY_OwnedBlessingComponent* UJY_CheatManager::GetOwnedBlessingComponent() const
+{
+	const APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* Pawn = PlayerController->GetPawn();
+	if (Pawn == nullptr)
+		return nullptr;
+
+	return Pawn->FindComponentByClass<UJY_OwnedBlessingComponent>();
 }

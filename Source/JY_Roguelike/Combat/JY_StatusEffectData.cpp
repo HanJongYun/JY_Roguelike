@@ -29,3 +29,16 @@ int32 UJY_StatusEffectData::FindStatusEffectIndex(const FGameplayTag& StatusTag)
 
 	return StatusIndex;
 }
+
+void UJY_StatusEffectData::AppendStatusTags(uint8 StatusFlags, FGameplayTagContainer& OutStatusTags) const
+{
+	const int32 StatusCount = FMath::Min(StatusEffects.Num(), JY_Mass::MaxStatusCount);
+	for (int32 StatusIndex = 0; StatusIndex < StatusCount; ++StatusIndex)
+	{
+		const uint8 StatusBit = static_cast<uint8>(1 << StatusIndex);
+		if ((StatusFlags & StatusBit) != 0)
+		{
+			OutStatusTags.AddTag(StatusEffects[StatusIndex].StatusTag);
+		}
+	}
+}

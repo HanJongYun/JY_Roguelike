@@ -277,6 +277,9 @@ struct FJY_EnemyStatusSlot
 
 	/* 다음에 체력을 깎을 시각 */
 	double NextTickSeconds = 0.0;
+
+	/* 이 상태의 수치 (화상·독 = 한 틱 피해) — 건 쪽이 계산해 넘긴 값, 다시 걸리면 덮어쓴다 */
+	float Magnitude = 0.0f;
 };
 
 /* 적에게 걸린 상태이상 — 처음부터 붙여 두고 값으로 켜고 끈다. 번호 = DA_JY_StatusEffectData 목록 번호 */
@@ -300,6 +303,9 @@ struct FJY_PendingMassHit
 
 	/* 걸 상태이상의 비트 */
 	uint8 StatusFlags = 0;
+
+	/* 걸 상태이상의 수치 (번호 = 상태이상 번호) — 여러 번 맞으면 마지막 것 */
+	float StatusMagnitudes[JY_Mass::MaxStatusCount] = {};
 
 	/* 날리는 힘 (XY = 미는 방향 × 힘, Z = 띄우는 힘) — 여러 번 맞으면 마지막 것 */
 	FVector KnockbackForce = FVector::ZeroVector;

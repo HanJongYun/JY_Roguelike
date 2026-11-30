@@ -8,6 +8,7 @@
 #include "MassExecutionContext.h"
 #include "MassSignalSubsystem.h"
 #include "System/JY_AssetManager.h"
+#include "System/JY_LogChannels.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_MassDamageProcessor)
 
@@ -115,8 +116,9 @@ void UJY_MassDamageProcessor::Execute(FMassEntityManager& EntityManager, FMassEx
 
 				if ((AppliedStatusFlags & StatusBit) != 0 && JY_MassDamage::IsUsableForMass(StatusEffectEntry) == true)
 				{
-					/* 다시 걸리면 기간만 되돌린다 — 틱 박자는 그대로 (플레이어 GE와 같은 규칙) */
+					/* 다시 걸리면 기간을 되돌리고 수치를 새 것으로 덮는다 — 틱 박자는 그대로 (플레이어 GE와 같은 규칙) */
 					Slot.EndSeconds = NowSeconds + StatusEffectEntry.MassDurationSeconds;
+					Slot.Magnitude = PendingHit->StatusMagnitudes[StatusIndex];
 					if ((Status.ActiveFlags & StatusBit) == 0)
 					{
 						/* 첫 틱은 걸리는 즉시 — 아래에서 바로 들어간다 */
@@ -131,8 +133,9 @@ void UJY_MassDamageProcessor::Execute(FMassEntityManager& EntityManager, FMassEx
 				/* 끝나는 시각 정각의 틱까지 넣는다 — 플레이어 GE와 같게 (GameplayEffect.cpp:5441) */
 				if (NowSeconds >= Slot.NextTickSeconds && Slot.NextTickSeconds <= Slot.EndSeconds)
 				{
-					/* 저항·공격자 증가분이 생기면 여기서 곱한다 */
-					TotalDamage += StatusEffectEntry.MassTickDamage;
+					/* 건 쪽이 계산해 넘긴 틱 피해 — 저항이 생기면 여기서 곱한다 */
+					TotalDamage += Slot.Magnitude;
+					UE_LOG(LogJY, Warning, TEXT("[JY_QA][Server] 상태이상 틱: %s 피해=%.2f"), *StatusEffectEntry.StatusTag.ToString(), Slot.Magnitude);
 					Slot.NextTickSeconds += StatusEffectEntry.MassTickIntervalSeconds;
 				}
 

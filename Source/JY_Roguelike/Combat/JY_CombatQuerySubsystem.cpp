@@ -10,6 +10,7 @@
 #include "Interfaces/JY_InterfaceUtils.h"
 #include "Mass/Core/JY_MassEnemySubsystem.h"
 #include "System/JY_GameplayTags.h"
+#include "System/JY_LogChannels.h"
 #include "AbilitySystemGlobals.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/OverlapResult.h"
@@ -224,18 +225,29 @@ void UJY_CombatQuerySubsystem::AddMassEnemyHit(const FJY_CombatTarget& Target, c
 	if (World->GetNetMode() == NM_Client)
 		return;
 
-	const FJY_DamageResult DamageResult = ComputeDamage(Payload);
+	UJY_MassEnemySubsystem* MassEnemySubsystem = World->GetSubsystem<UJY_MassEnemySubsystem>();
+	const UJY_StatusEffectData* StatusEffectData = UJY_AssetManager::Get().GetStatusEffectData();
 
-	/* Mass 적은 GE 대신 상태이상 번호로 건다 — 수치는 DA_JY_StatusEffectData의 Mass 칸 */
+	/* Mass 적은 걸린 상태를 비트로 든다 — Actor 적과 같은 계산을 타게 태그로 바꿔 넘긴다 */
+	FGameplayTagContainer TargetStatusTags;
+	const uint8 TargetStatusFlags = MassEnemySubsystem->GetEnemyStatusFlags(Target.Entity);
+	StatusEffectData->AppendStatusTags(TargetStatusFlags, OUT TargetStatusTags);
+	const FJY_DamageResult DamageResult = ComputeDamage(Payload, TargetStatusTags);
+
+	/* Mass 적은 GE 대신 상태이상 번호로 건다 — 틱 피해는 여기서 계산해 넘기고, 기간·간격은 DA_JY_StatusEffectData의 Mass 칸 */
 	int32 StatusIndex = INDEX_NONE;
+	float StatusMagnitude = 0.0f;
 	if (Payload.StatusTag.IsValid() == true)
 	{
-		const UJY_StatusEffectData* StatusEffectData = UJY_AssetManager::Get().GetStatusEffectData();
 		StatusIndex = StatusEffectData->FindStatusEffectIndex(Payload.StatusTag);
 	}
+	if (StatusIndex != INDEX_NONE)
+	{
+		const FJY_StatusEffectEntry& StatusEffectEntry = StatusEffectData->StatusEffects[StatusIndex];
+		StatusMagnitude = ComputeStatusTickDamage(Payload, StatusEffectEntry.MassTickDamage);
+	}
 
-	UJY_MassEnemySubsystem* MassEnemySubsystem = World->GetSubsystem<UJY_MassEnemySubsystem>();
-	MassEnemySubsystem->AddPendingHit(Target.Entity, DamageResult.Damage, StatusIndex, Payload.KnockbackForce);
+	MassEnemySubsystem->AddPendingHit(Target.Entity, DamageResult.Damage, StatusIndex, StatusMagnitude, Payload.KnockbackForce);
 }
 
 // [Server]
@@ -254,7 +266,15 @@ void UJY_CombatQuerySubsystem::ApplyHit(const FJY_CombatTarget& Target, const FJ
 		return;
 
 	AActor* InstigatorActor = Payload.Instigator.Get();
-	const FJY_DamageResult DamageResult = ComputeDamage(Payload);
+
+	/* 물체는 ASC가 없어 걸린 상태이상도 없다 */
+	FGameplayTagContainer TargetStatusTags;
+	const UAbilitySystemComponent* StatusTargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(TargetActor);
+	if (StatusTargetASC != nullptr)
+	{
+		StatusTargetASC->GetOwnedGameplayTags(OUT TargetStatusTags);
+	}
+	const FJY_DamageResult DamageResult = ComputeDamage(Payload, TargetStatusTags);
 
 	/* 맞으면 발동하는 물체는 맞은 뒤 일을 스스로 정한다(항아리는 부서짐) — 밀어내기 속도가 파편이 튀는 방향·세기 */
 	IJY_HitReactable* HitReactable = JY_FindInterface<IJY_HitReactable>(TargetActor);
@@ -308,7 +328,9 @@ bool UJY_CombatQuerySubsystem::ApplyEnvironmentDamage(const FJY_CombatTarget& Ta
 		SourceJYASC = CastChecked<UJY_AbilitySystemComponent>(InstigatorASC);
 	}
 
-	const FJY_DamageResult DamageResult = ComputeDamage(Payload);
+	/* 함정·폭발은 축복 증가분을 받지 않아 대상 상태를 볼 일이 없다 */
+	const FGameplayTagContainer NoTargetStatusTags;
+	const FJY_DamageResult DamageResult = ComputeDamage(Payload, NoTargetStatusTags);
 	return ApplyHitToCharacter(TargetActor, TargetJYASC, SourceJYASC, Payload, DamageResult.Damage, Origin);
 }
 
@@ -317,7 +339,7 @@ bool UJY_CombatQuerySubsystem::ApplyEnvironmentDamage(const FJY_CombatTarget& Ta
  * 공격자 값은 타격일 때만 읽는다 — 함정·폭발에 부순 사람의 공격력·치명이 섞이면 안 된다.
  * 속성 세트는 %로 들고(제단·HUD와 같은 단위) 계산에서만 만분율로 바꾼다. Actor 적은 아직 적 정의가 없어 방어·저항 0
  */
-FJY_DamageResult UJY_CombatQuerySubsystem::ComputeDamage(const FJY_HitPayload& Payload) const
+FJY_DamageResult UJY_CombatQuerySubsystem::ComputeDamage(const FJY_HitPayload& Payload, const FGameplayTagContainer& TargetStatusTags) const
 {
 	FJY_DamageInput DamageInput;
 	DamageInput.DamageType = Payload.DamageType;
@@ -335,11 +357,40 @@ FJY_DamageResult UJY_CombatQuerySubsystem::ComputeDamage(const FJY_HitPayload& P
 		DamageInput.CritChance = FMath::RoundToInt(InstigatorJYASC->GetNumericAttribute(UJY_CombatSet::GetCritChanceAttribute()) * PercentToRate);
 		DamageInput.CritMultiplier = FMath::RoundToInt(InstigatorJYASC->GetNumericAttribute(UJY_CombatSet::GetCritMultiplierAttribute()) * PercentToRate);
 
+		/* 행동 축복·계열 패시브·Duo 증가분은 서로 더한다 */
 		const UJY_OwnedBlessingComponent* OwnedBlessingComponent = InstigatorActor->FindComponentByClass<UJY_OwnedBlessingComponent>();
-		DamageInput.IncreaseRate = OwnedBlessingComponent->GetIncreaseRate(Payload.ActionTag);
+		const int32 ActionIncreaseRate = OwnedBlessingComponent->GetActionIncreaseRate(Payload.ActionTag);
+		const int32 ElementIncreaseRate = OwnedBlessingComponent->GetElementIncreaseRate(Payload.ElementTag);
+		const int32 DuoIncreaseRate = OwnedBlessingComponent->GetDuoIncreaseRate(Payload.ElementTag, TargetStatusTags);
+		DamageInput.IncreaseRate = ActionIncreaseRate + ElementIncreaseRate + DuoIncreaseRate;
+		UE_LOG(LogJY, Warning, TEXT("[JY_QA][Server] 타격 증가분: 행동=%d 계열=%d Duo=%d 속성=%s 대상상태=%s"), ActionIncreaseRate, ElementIncreaseRate, DuoIncreaseRate, *Payload.ElementTag.ToString(), *TargetStatusTags.ToStringSimple());
 	}
 
-	return CalculateDamage(DamageInput);
+	const FJY_DamageResult DamageResult = CalculateDamage(DamageInput);
+	if (Payload.DamageType == EJY_DamageType::Strike)
+	{
+		UE_LOG(LogJY, Warning, TEXT("[JY_QA][Server] 타격 피해=%.2f 치명=%d"), DamageResult.Damage, DamageResult.bCritical == true ? 1 : 0);
+	}
+	return DamageResult;
+}
+
+// [Server]
+/* 상태이상 틱은 치명이 없고 계열 증가분만 받는다. 함정·폭발이 건 상태이상은 부순 사람의 축복을 받지 않는다 */
+float UJY_CombatQuerySubsystem::ComputeStatusTickDamage(const FJY_HitPayload& Payload, float TickDamage) const
+{
+	FJY_DamageInput DamageInput;
+	DamageInput.DamageType = EJY_DamageType::Effect;
+	DamageInput.BaseDamage = TickDamage;
+
+	if (Payload.DamageType == EJY_DamageType::Strike)
+	{
+		const AActor* InstigatorActor = Payload.Instigator.Get();
+		const UJY_OwnedBlessingComponent* OwnedBlessingComponent = InstigatorActor->FindComponentByClass<UJY_OwnedBlessingComponent>();
+		DamageInput.IncreaseRate = OwnedBlessingComponent->GetElementIncreaseRate(Payload.ElementTag);
+	}
+
+	const FJY_DamageResult DamageResult = CalculateDamage(DamageInput);
+	return DamageResult.Damage;
 }
 
 // [Server]
@@ -419,7 +470,8 @@ bool UJY_CombatQuerySubsystem::ApplyHitToCharacter(AActor* TargetActor, UJY_Abil
 		{
 			const FGameplayEffectSpecHandle StatusSpecHandle = SourceASC->MakeOutgoingSpec(StatusEffectEntry->EffectClass, 1.0f, EffectContext);
 			FGameplayEffectSpec* StatusSpec = StatusSpecHandle.Data.Get();
-			StatusSpec->SetSetByCallerMagnitude(JYGameplayTags::SetByCaller_Damage, StatusEffectEntry->TickDamage);
+			const float StatusTickDamage = ComputeStatusTickDamage(Payload, StatusEffectEntry->TickDamage);
+			StatusSpec->SetSetByCallerMagnitude(JYGameplayTags::SetByCaller_Damage, StatusTickDamage);
 			SourceASC->ApplyGameplayEffectSpecToTarget(*StatusSpec, TargetASC);
 		}
 	}

@@ -50,8 +50,11 @@ private:
 	/* [Server] Mass 적 1마리의 최종 피해를 계산해 피해 목록에 쌓는다 */
 	void AddMassEnemyHit(const FJY_CombatTarget& Target, const FJY_HitPayload& Payload) const;
 
-	/* [Server] 맞는 순간 최종 피해 — 공격자 전투 속성을 모아 피해 공식에 넣는다 */
-	FJY_DamageResult ComputeDamage(const FJY_HitPayload& Payload) const;
+	/* [Server] 맞는 순간 최종 피해 — 공격자 전투 속성·축복 증가분을 모아 피해 공식에 넣는다. TargetStatusTags = 맞는 대상에 걸린 상태이상 */
+	FJY_DamageResult ComputeDamage(const FJY_HitPayload& Payload, const FGameplayTagContainer& TargetStatusTags) const;
+
+	/* [Server] 이 타격이 거는 상태이상의 한 틱 피해 — 표의 수치에 공격자의 계열 증가분을 곱한다 */
+	float ComputeStatusTickDamage(const FJY_HitPayload& Payload, float TickDamage) const;
 
 	/* 피해 공식 — 공격력 × 행동 배율 × (1 + 증가분) × (1 − 방어율) × (1 − 저항) × 치명 */
 	static FJY_DamageResult CalculateDamage(const FJY_DamageInput& Input);

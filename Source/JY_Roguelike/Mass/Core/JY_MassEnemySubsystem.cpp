@@ -382,14 +382,24 @@ void UJY_MassEnemySubsystem::DestroyAllEnemies()
 	PendingHitsBuffer.Reset();
 }
 
+/* 이번 프레임에 쌓인 상태이상은 아직 없다 — 피해 Processor가 반영한 뒤부터 보인다 */
 // [Server]
-void UJY_MassEnemySubsystem::AddPendingHit(FMassEntityHandle Entity, float Damage, int32 StatusIndex, const FVector& KnockbackForce)
+uint8 UJY_MassEnemySubsystem::GetEnemyStatusFlags(FMassEntityHandle Entity) const
+{
+	const FMassEntityManager& EntityManager = GetEntityManager();
+	const FJY_EnemyStatusFragment& Status = EntityManager.GetFragmentDataChecked<FJY_EnemyStatusFragment>(Entity);
+	return Status.ActiveFlags;
+}
+
+// [Server]
+void UJY_MassEnemySubsystem::AddPendingHit(FMassEntityHandle Entity, float Damage, int32 StatusIndex, float StatusMagnitude, const FVector& KnockbackForce)
 {
 	FJY_PendingMassHit& PendingHit = PendingHitsBuffer.FindOrAdd(Entity);
 	PendingHit.Damage += Damage;
 	if (StatusIndex != INDEX_NONE)
 	{
 		PendingHit.StatusFlags |= static_cast<uint8>(1 << StatusIndex);
+		PendingHit.StatusMagnitudes[StatusIndex] = StatusMagnitude;
 	}
 
 	/* 같은 프레임에 힘 없는 타격이 뒤에 와도 앞 타격의 힘을 지우지 않는다 */
@@ -433,7 +443,7 @@ void UJY_MassEnemySubsystem::DamageAllEnemies(float Damage)
 {
 	for (const TPair<int32, FMassEntityHandle>& Pair : EntityByReplicationID)
 	{
-		AddPendingHit(Pair.Value, Damage, INDEX_NONE, FVector::ZeroVector);
+		AddPendingHit(Pair.Value, Damage, INDEX_NONE, 0.0f, FVector::ZeroVector);
 	}
 }
 

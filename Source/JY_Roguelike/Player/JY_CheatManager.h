@@ -5,6 +5,7 @@
 #include "JY_CheatManager.generated.h"
 
 class AJY_PlayerState;
+class UJY_OwnedBlessingComponent;
 
 /* 시험용 콘솔 명령 (치트가 허용된 서버만) */
 UCLASS(Within = PlayerController)
@@ -21,9 +22,17 @@ public:
 	UFUNCTION(Exec, BlueprintAuthorityOnly)
 	void JYHeal(float Amount);
 
-	/* 축복 얻기 — 이름은 에셋 이름에서 DA_JY_Blessing_ 뒤 (예: JYGiveBlessing Fire_BasicAttack) */
+	/* 행동 축복 얻기 — 계열·행동 태그의 끝 이름 (예: JYGiveBlessing Fire BasicAttack = Element.Fire, Skill.BasicAttack) */
 	UFUNCTION(Exec, BlueprintAuthorityOnly)
-	void JYGiveBlessing(const FString& BlessingName);
+	void JYGiveBlessing(const FString& ElementName, const FString& ActionName);
+
+	/* 패시브 축복 얻기 — 계열 태그의 끝 이름 (예: JYGivePassive Fire). 그 계열 행동 축복이 있어야 한다 */
+	UFUNCTION(Exec, BlueprintAuthorityOnly)
+	void JYGivePassive(const FString& ElementName);
+
+	/* Duo 축복 얻기 — Blessing.Duo 태그의 끝 이름 (예: JYGiveDuo FireFrost). 두 계열 행동 축복이 있어야 한다 */
+	UFUNCTION(Exec, BlueprintAuthorityOnly)
+	void JYGiveDuo(const FString& DuoName);
 
 	/* 영혼석 더하기 (예: JYAddSoul 100) */
 	UFUNCTION(Exec, BlueprintAuthorityOnly)
@@ -85,6 +94,9 @@ private:
 	void ApplyHealthDelta(float Delta);
 
 	AJY_PlayerState* GetJYPlayerState() const;
+
+	/* 내 캐릭터의 가진 축복. 캐릭터가 아직 없으면 nullptr */
+	UJY_OwnedBlessingComponent* GetOwnedBlessingComponent() const;
 
 private:
 	/* [임시코드] JYShowFlowField 반복 전송 — 2장 B 끝나면 삭제 */

@@ -1,6 +1,6 @@
 #include "AbilitySystem/Abilities/JY_GameplayAbility.h"
 #include "AbilitySystem/JY_AbilitySystemComponent.h"
-#include "Blessing/JY_BlessingDefinition.h"
+#include "Blessing/JY_BlessingData.h"
 #include "Blessing/JY_OwnedBlessingComponent.h"
 #include "Combat/JY_CombatQuerySubsystem.h"
 #include "System/JY_GameplayTags.h"
@@ -85,7 +85,7 @@ void UJY_GameplayAbility::ApplyHitInShape(const FJY_HitShape& Shape, const FTran
 		FGameplayTag ElementTag = JYGameplayTags::Element_Physical;
 		FGameplayTag StatusTag;
 		const UJY_OwnedBlessingComponent* OwnedBlessingComponent = AvatarActor->FindComponentByClass<UJY_OwnedBlessingComponent>();
-		const UJY_BlessingDefinition* ActionBlessing = OwnedBlessingComponent->FindActionBlessing(ActionTag);
+		const FJY_BlessingEntry* ActionBlessing = OwnedBlessingComponent->FindActionBlessing(ActionTag);
 		if (ActionBlessing != nullptr)
 		{
 			ElementTag = ActionBlessing->ElementTag;

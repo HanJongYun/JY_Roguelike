@@ -2,6 +2,9 @@
 #include "System/JY_GameData.h"
 #include "Skill/JY_SkillData.h"
 #include "Combat/JY_StatusEffectData.h"
+#include "Blessing/JY_BlessingData.h"
+#include "Blessing/JY_DuoBlessingData.h"
+#include "Blessing/JY_PassiveBlessingData.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_AssetManager)
 
@@ -46,4 +49,26 @@ const UJY_StatusEffectData* UJY_AssetManager::GetStatusEffectData()
 	const UJY_GameData* LoadedGameData = GetGameData();
 	check(LoadedGameData != nullptr && LoadedGameData->StatusEffectData != nullptr);
 	return LoadedGameData->StatusEffectData;
+}
+
+/* 축복을 하나라도 가진 뒤에만 불린다 — 빠지면 가진 축복의 수치를 찾을 곳이 없다 */
+const UJY_BlessingData* UJY_AssetManager::GetBlessingData()
+{
+	const UJY_GameData* LoadedGameData = GetGameData();
+	check(LoadedGameData != nullptr && LoadedGameData->BlessingData != nullptr);
+	return LoadedGameData->BlessingData;
+}
+
+const UJY_PassiveBlessingData* UJY_AssetManager::GetPassiveBlessingData()
+{
+	const UJY_GameData* LoadedGameData = GetGameData();
+	check(LoadedGameData != nullptr && LoadedGameData->PassiveBlessingData != nullptr);
+	return LoadedGameData->PassiveBlessingData;
+}
+
+const UJY_DuoBlessingData* UJY_AssetManager::GetDuoBlessingData()
+{
+	const UJY_GameData* LoadedGameData = GetGameData();
+	check(LoadedGameData != nullptr && LoadedGameData->DuoBlessingData != nullptr);
+	return LoadedGameData->DuoBlessingData;
 }

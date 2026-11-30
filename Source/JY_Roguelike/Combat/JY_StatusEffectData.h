@@ -57,6 +57,9 @@ public:
 	/* 태그로 상태이상 번호(목록 순서) 찾기. 없으면 INDEX_NONE — Mass 적은 이 번호로 상태를 구분한다 */
 	int32 FindStatusEffectIndex(const FGameplayTag& StatusTag) const;
 
+	/* Mass 적의 상태 비트를 상태이상 태그로 바꿔 더한다 — Actor 적과 같은 태그로 조건을 보게 */
+	void AppendStatusTags(uint8 StatusFlags, FGameplayTagContainer& OutStatusTags) const;
+
 public:
 	/* 설정값 — DA_JY_StatusEffectData */
 

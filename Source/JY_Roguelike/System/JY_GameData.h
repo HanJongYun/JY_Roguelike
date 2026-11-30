@@ -16,7 +16,9 @@ class UJY_SkillData;
 class UJY_StatusEffectData;
 class UGameplayEffect;
 class UJY_EnemyDefinition;
-class UJY_BlessingDefinition;
+class UJY_BlessingData;
+class UJY_PassiveBlessingData;
+class UJY_DuoBlessingData;
 
 /* 게임 전체가 같이 쓰는 데이터 한 벌 (에셋 DA_JY_GameData) */
 UCLASS(BlueprintType, Const)
@@ -75,9 +77,17 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "GameplayEffect")
 	TSubclassOf<UGameplayEffect> HealGameplayEffect;
 
-	/* 모든 축복 (DA_JY_Blessing_*) — 치트·3택1이 여기서 고른다 */
+	/* 모든 행동 축복 (DA_JY_BlessingData) — 가진 쪽은 계열·행동만 들고 수치는 여기서 찾는다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
-	TArray<TObjectPtr<const UJY_BlessingDefinition>> BlessingDefinitions;
+	TObjectPtr<const UJY_BlessingData> BlessingData;
+
+	/* 모든 패시브 축복 (DA_JY_PassiveBlessingData) — 계열로 찾는다 */
+	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
+	TObjectPtr<const UJY_PassiveBlessingData> PassiveBlessingData;
+
+	/* 모든 Duo 축복 (DA_JY_DuoBlessingData) — Duo 태그로 찾는다 */
+	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
+	TObjectPtr<const UJY_DuoBlessingData> DuoBlessingData;
 
 	/* Mass 적 종류 — 배열 번호가 복제되는 정의 번호(DefinitionIndex). 서버·클라가 같은 순서로 읽는다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Mass")

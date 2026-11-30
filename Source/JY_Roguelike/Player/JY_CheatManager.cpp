@@ -8,6 +8,7 @@
 #include "Mass/Core/JY_EnemyDefinition.h"
 #include "Mass/Core/JY_MassEnemySubsystem.h"
 #include "Mass/JY_MassTypes.h"
+#include "Player/JY_CheatSetData.h"
 #include "Player/JY_PlayerController.h"
 #include "MassCommonFragments.h"
 #include "MassEntitySubsystem.h"
@@ -124,6 +125,26 @@ void UJY_CheatManager::JYGiveDuo(const FString& DuoName)
 		return;
 
 	OwnedBlessingComponent->AddDuoBlessing(DuoTag);
+}
+
+/* 콘솔에 직접 친 것과 같은 길로 넣는다 — 서버 치트는 엔진이 서버로 보내고(CheatManager.cpp:125) 클라 치트는 여기서 바로 실행된다 */
+// [OwnClient]
+void UJY_CheatManager::JYCheatSet(FName SetName)
+{
+	const UJY_GameData* GameData = UJY_AssetManager::Get().GetGameData();
+	const UJY_CheatSetData* CheatSetData = GameData->CheatSetData;
+	if (ensureMsgf(CheatSetData != nullptr, TEXT("DA_JY_GameData에 CheatSetData가 없음")) == false)
+		return;
+
+	const FJY_CheatSetEntry* CheatSet = CheatSetData->FindCheatSet(SetName);
+	if (ensureMsgf(CheatSet != nullptr, TEXT("JYCheatSet: DA_JY_CheatSetData에 %s 묶음이 없음"), *SetName.ToString()) == false)
+		return;
+
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	for (const FString& Command : CheatSet->Commands)
+	{
+		PlayerController->ConsoleCommand(Command);
+	}
 }
 
 // [Server]

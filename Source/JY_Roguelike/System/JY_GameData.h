@@ -19,6 +19,7 @@ class UJY_EnemyDefinition;
 class UJY_BlessingData;
 class UJY_PassiveBlessingData;
 class UJY_DuoBlessingData;
+class UJY_CheatSetData;
 
 /* 게임 전체가 같이 쓰는 데이터 한 벌 (에셋 DA_JY_GameData) */
 UCLASS(BlueprintType, Const)
@@ -88,6 +89,10 @@ public:
 	/* 모든 Duo 축복 (DA_JY_DuoBlessingData) — Duo 태그로 찾는다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
 	TObjectPtr<const UJY_DuoBlessingData> DuoBlessingData;
+
+	/* 치트 묶음 (DA_JY_CheatSetData) — JYCheatSet이 이름으로 찾는다 */
+	UPROPERTY(EditDefaultsOnly, Category = "Cheat")
+	TObjectPtr<const UJY_CheatSetData> CheatSetData;
 
 	/* Mass 적 종류 — 배열 번호가 복제되는 정의 번호(DefinitionIndex). 서버·클라가 같은 순서로 읽는다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Mass")

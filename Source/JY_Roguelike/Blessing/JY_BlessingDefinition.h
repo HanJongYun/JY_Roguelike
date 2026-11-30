@@ -5,6 +5,17 @@
 #include "GameplayTagContainer.h"
 #include "JY_BlessingDefinition.generated.h"
 
+/* 축복 한 레벨의 수치 */
+USTRUCT(BlueprintType)
+struct FJY_BlessingLevel
+{
+	GENERATED_BODY()
+
+	/* 붙은 행동의 피해 증가 (만분율, 2000 = +20%) */
+	UPROPERTY(EditDefaultsOnly, Meta = (ClampMin = "0"))
+	int32 ActionIncreaseRate = 0;
+};
+
 /* 축복 1개 — 어느 행동에 붙어 무엇을 바꾸는지. UJY_GameData::BlessingDefinitions에 넣어 쓴다 */
 UCLASS(Const)
 class UJY_BlessingDefinition : public UDataAsset
@@ -26,7 +37,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Blessing", Meta = (Categories = "Status.Effect"))
 	FGameplayTag StatusTag;
 
-	/* 그 행동의 피해 증가 (만분율, 2000 = +20%) */
-	UPROPERTY(EditDefaultsOnly, Category = "Blessing", Meta = (ClampMin = "0"))
-	int32 ActionIncreaseRate = 0;
+	/* 레벨별 수치 — [0]이 1레벨, 칸 수가 최대 레벨 */
+	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
+	TArray<FJY_BlessingLevel> Levels;
 };

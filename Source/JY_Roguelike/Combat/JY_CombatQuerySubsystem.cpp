@@ -268,10 +268,10 @@ void UJY_CombatQuerySubsystem::ApplyHit(const FJY_CombatTarget& Target, const FJ
 
 	/* 물체는 ASC가 없어 걸린 상태이상도 없다 */
 	FGameplayTagContainer TargetStatusTags;
-	const UAbilitySystemComponent* StatusTargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(TargetActor);
-	if (StatusTargetASC != nullptr)
+	UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(TargetActor);
+	if (TargetASC != nullptr)
 	{
-		StatusTargetASC->GetOwnedGameplayTags(OUT TargetStatusTags);
+		TargetASC->GetOwnedGameplayTags(OUT TargetStatusTags);
 	}
 	const FJY_DamageResult DamageResult = ComputeDamage(Payload, TargetStatusTags);
 
@@ -291,7 +291,6 @@ void UJY_CombatQuerySubsystem::ApplyHit(const FJY_CombatTarget& Target, const FJ
 	}
 
 	/* 체력 있는 대상만 판정(FindTargets)을 통과한다 */
-	UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(TargetActor);
 	UAbilitySystemComponent* SourceASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(InstigatorActor);
 	UJY_AbilitySystemComponent* TargetJYASC = CastChecked<UJY_AbilitySystemComponent>(TargetASC);
 	UJY_AbilitySystemComponent* SourceJYASC = CastChecked<UJY_AbilitySystemComponent>(SourceASC);

@@ -9,6 +9,31 @@
 class UGameplayEffect;
 class UNiagaraDataChannelAsset;
 
+/* 몸 이펙트 위치를 적 몸 어디에 찍을지 */
+UENUM()
+enum class EJY_MassBodyEffectPoints : uint8
+{
+	/* 앞·몸통·뒤 세 점 */
+	BodyPoints,
+
+	/* 몸통 한 점 */
+	BodyCenter,
+};
+
+/* Mass 적 몸 이펙트 하나 — 적 위치를 받을 데이터 채널과 찍을 위치 */
+USTRUCT(BlueprintType)
+struct FJY_MassBodyEffect
+{
+	GENERATED_BODY()
+
+	/* 걸린 적 위치를 받는 데이터 채널 (NDC_JY_MassStatus_*) */
+	UPROPERTY(EditDefaultsOnly)
+	TSoftObjectPtr<UNiagaraDataChannelAsset> Channel;
+
+	UPROPERTY(EditDefaultsOnly)
+	EJY_MassBodyEffectPoints Points = EJY_MassBodyEffectPoints::BodyPoints;
+};
+
 /* 상태이상 1종 수치 */
 USTRUCT(BlueprintType)
 struct FJY_StatusEffectEntry
@@ -39,9 +64,13 @@ struct FJY_StatusEffectEntry
 	UPROPERTY(EditDefaultsOnly, Category = "Mass", Meta = (ClampMin = "0"))
 	float MassTickDamage = 0.0f;
 
-	/* Mass 적 몸 이펙트용 데이터 채널 (NDC_JY_MassStatus_*) — 클라가 걸린 적 위치를 여기에 쓴다 */
+	/* Mass 적 몸 이펙트 목록 — 클라가 걸린 적 위치를 줄마다 그 채널에 쓴다 */
+	UPROPERTY(EditDefaultsOnly, Category = "Mass", Meta = (TitleProperty = "Channel"))
+	TArray<FJY_MassBodyEffect> MassBodyEffects;
+
+	/* Mass 적 몸 색 — RGB = 섞을 색, A = 세기(0이면 색 안 바뀜) */
 	UPROPERTY(EditDefaultsOnly, Category = "Mass")
-	TSoftObjectPtr<UNiagaraDataChannelAsset> MassBodyEffectChannel;
+	FLinearColor MassBodyColor = FLinearColor(0.0f, 0.0f, 0.0f, 0.0f);
 };
 
 /* 모든 상태이상 수치 (DA_JY_StatusEffectData) */

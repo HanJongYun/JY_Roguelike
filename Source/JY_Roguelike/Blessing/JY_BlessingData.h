@@ -24,6 +24,19 @@ struct FJY_BlessingEntry
 {
 	GENERATED_BODY()
 
+	/* 카드·HUD에 보이는 이름 (예: 불꽃 공격) */
+	UPROPERTY(EditDefaultsOnly, Category = "Display")
+	FText DisplayName;
+
+	/* 카드 설명 — 무엇을 하는지 한 문장 + 수치 줄. {0} = 피해 증가 (예: "기본 공격이 불 속성이 됩니다.\
+기본 공격 피해 {0}") */
+	UPROPERTY(EditDefaultsOnly, Category = "Display", Meta = (MultiLine = "true"))
+	FText Description;
+
+	/* 카드·HUD 아이콘 */
+	UPROPERTY(EditDefaultsOnly, Category = "Display")
+	TSoftObjectPtr<class UTexture2D> Icon;
+
 	/* 계열 — 이 축복을 낀 행동의 피해 속성이 된다 */
 	UPROPERTY(EditDefaultsOnly, Meta = (Categories = "Element"))
 	FGameplayTag ElementTag;
@@ -70,6 +83,19 @@ struct FJY_PassiveBlessingEntry
 {
 	GENERATED_BODY()
 
+	/* 카드·HUD에 보이는 이름 (예: 불의 힘) */
+	UPROPERTY(EditDefaultsOnly, Category = "Display")
+	FText DisplayName;
+
+	/* 카드 설명 — 무엇을 하는지 한 문장 + 수치 줄. {0} = 피해 증가 (예: "불 속성 피해와 화상 피해가 늘어납니다.\
+불 속성·화상 피해 {0}") */
+	UPROPERTY(EditDefaultsOnly, Category = "Display", Meta = (MultiLine = "true"))
+	FText Description;
+
+	/* 카드·HUD 아이콘 */
+	UPROPERTY(EditDefaultsOnly, Category = "Display")
+	TSoftObjectPtr<class UTexture2D> Icon;
+
 	/* 피해가 늘어나는 계열 */
 	UPROPERTY(EditDefaultsOnly, Meta = (Categories = "Element"))
 	FGameplayTag ElementTag;
@@ -84,6 +110,19 @@ USTRUCT(BlueprintType)
 struct FJY_DuoBlessingEntry
 {
 	GENERATED_BODY()
+
+	/* 카드·HUD에 보이는 이름 (예: 불과 서리) */
+	UPROPERTY(EditDefaultsOnly, Category = "Display")
+	FText DisplayName;
+
+	/* 카드 설명 — 무엇을 하는지 한 문장 + 수치 줄. {0} = 피해 증가 (예: "화상에 걸린 적에게 주는 서리 속성 피해가 늘어납니다.\
+서리 속성 피해 {0}") */
+	UPROPERTY(EditDefaultsOnly, Category = "Display", Meta = (MultiLine = "true"))
+	FText Description;
+
+	/* 카드·HUD 아이콘 */
+	UPROPERTY(EditDefaultsOnly, Category = "Display")
+	TSoftObjectPtr<class UTexture2D> Icon;
 
 	/* 이 줄의 이름표 (Blessing.Duo.FireFrost 등) — 가진 쪽은 이 태그만 든다 */
 	UPROPERTY(EditDefaultsOnly, Meta = (Categories = "Blessing.Duo"))
@@ -136,4 +175,42 @@ public:
 	/* Duo 축복 목록 */
 	UPROPERTY(EditDefaultsOnly, Category = "Blessing", Meta = (TitleProperty = "DuoTag"))
 	TArray<FJY_DuoBlessingEntry> Duos;
+
+	/* 3택1 카드 글자 틀 — 수치·이름은 코드가 채운다 */
+
+	/* 피해 증가 표시 — {0} 퍼센트 (예: +{0}%) */
+	UPROPERTY(EditDefaultsOnly, Category = "Card")
+	FText RateFormat;
+
+	/* 레벨업 카드의 피해 증가 표시 — {0} 지금, {1} 올린 뒤 (예: +{0}% → +{1}%) */
+	UPROPERTY(EditDefaultsOnly, Category = "Card")
+	FText RateLevelUpFormat;
+
+	/* 레벨 표시 — {0} 레벨 (예: Lv {0}) */
+	UPROPERTY(EditDefaultsOnly, Category = "Card")
+	FText LevelFormat;
+
+	/* 레벨업 카드의 레벨 표시 — {0} 지금, {1} 올린 뒤 (예: Lv {0} → {1}) */
+	UPROPERTY(EditDefaultsOnly, Category = "Card")
+	FText LevelUpFormat;
+
+	/* 상황 칸: 처음 얻는 카드 (예: [새 축복]) */
+	UPROPERTY(EditDefaultsOnly, Category = "Card")
+	FText NewStateText;
+
+	/* 상황 칸: 이미 가진 축복의 레벨업 카드 (예: [레벨 업]) */
+	UPROPERTY(EditDefaultsOnly, Category = "Card")
+	FText LevelUpStateText;
+
+	/* 상황 칸: Duo 카드 (예: [Duo]) */
+	UPROPERTY(EditDefaultsOnly, Category = "Card")
+	FText DuoStateText;
+
+	/* 상황 칸: 교체 카드 — {0} 사라지는 축복 이름, {1} 그 레벨 (예: [교체] 사라지는 축복: {0} Lv {1}) */
+	UPROPERTY(EditDefaultsOnly, Category = "Card")
+	FText ReplaceStateFormat;
+
+	/* 상황 칸: 교체로 딸려 사라지는 축복 — {0} 이름들 (예: 함께 사라짐: {0}) */
+	UPROPERTY(EditDefaultsOnly, Category = "Card")
+	FText AlsoRemovedFormat;
 };

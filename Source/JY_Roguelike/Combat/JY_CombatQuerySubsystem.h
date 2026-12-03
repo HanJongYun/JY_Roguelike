@@ -34,6 +34,9 @@ public:
 	/* 대상 하나에 팀 무관 피해 — 폭발·독구름·함정 (서버만). Origin = 피해 중심. 체력이 없거나 죽는 중·무적이면 false */
 	bool ApplyEnvironmentDamage(const FJY_CombatTarget& Target, const FJY_HitPayload& Payload, const FVector& Origin) const;
 
+	/* [Server] 이 타격이 거는 상태이상의 한 틱 피해 — 표의 수치에 공격자의 계열 증가분을 곱한다. 축복 카드에 보이는 값도 이 계산을 쓴다 */
+	float ComputeStatusTickDamage(const FJY_HitPayload& Payload, float TickDamage) const;
+
 	/* 판정 모양 그리기 (콘솔 jy.Combat.DrawHitShapes 1) */
 	static void DrawHitShape(const UWorld* World, const FJY_HitShape& Shape, const FTransform& Origin, bool bHitAny, float DrawSeconds = 1.0f);
 
@@ -52,9 +55,6 @@ private:
 
 	/* [Server] 맞는 순간 최종 피해 — 공격자 전투 속성·축복 증가분을 모아 피해 공식에 넣는다. TargetStatusTags = 맞는 대상에 걸린 상태이상 */
 	FJY_DamageResult ComputeDamage(const FJY_HitPayload& Payload, const FGameplayTagContainer& TargetStatusTags) const;
-
-	/* [Server] 이 타격이 거는 상태이상의 한 틱 피해 — 표의 수치에 공격자의 계열 증가분을 곱한다 */
-	float ComputeStatusTickDamage(const FJY_HitPayload& Payload, float TickDamage) const;
 
 	/* 피해 공식 — 공격력 × 행동 배율 × (1 + 증가분) × (1 − 방어율) × (1 − 저항) × 치명 */
 	static FJY_DamageResult CalculateDamage(const FJY_DamageInput& Input);

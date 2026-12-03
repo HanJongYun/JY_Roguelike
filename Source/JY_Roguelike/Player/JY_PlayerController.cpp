@@ -12,6 +12,11 @@
 #include "UI/ViewModels/JY_StatsViewModel.h"
 #include "UI/ViewModels/JY_ProgressViewModel.h"
 #include "UI/ViewModels/JY_MetaUpgradeViewModel.h"
+#include "UI/Screens/JY_BlessingChoiceScreen.h"
+#include "Blessing/JY_BlessingChoiceSubsystem.h"
+#include "System/JY_AssetManager.h"
+#include "System/JY_GameData.h"
+#include "System/JY_GameplayTags.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_PlayerController)
 
@@ -153,14 +158,37 @@ void AJY_PlayerController::Server_SetUIPaused_Implementation(bool bPaused)
 	SetPause(bPaused, FCanUnpause::CreateUObject(this, &APlayerController::DefaultCanUnpause));
 }
 
-/*
- * 놓쳐도 게임 상태가 틀어지지 않는 일회성 알림 전용.
- * 서버가 여는 화면(축복 선택 등)은 재접속해도 복원되게 RPC가 아니라 복제 상태로 연다
- */
+// [Server]
+void AJY_PlayerController::Server_ChooseBlessing_Implementation(int32 OptionIndex)
+{
+	UJY_BlessingChoiceSubsystem* BlessingChoice = GetWorld()->GetSubsystem<UJY_BlessingChoiceSubsystem>();
+	BlessingChoice->ChooseBlessing(this, OptionIndex);
+}
+
+/* 놓쳐도 게임 상태가 틀어지지 않는 일회성 알림 전용 */
 // [Server -> Client RPC]
 void AJY_PlayerController::Client_ShowNotification_Implementation(EJY_NotificationType Type, const FText& Message)
 {
 	ULocalPlayer::GetSubsystem<UJY_UIManagerSubsystem>(GetLocalPlayer())->ShowNotification(Type, Message);
+}
+
+/* 카드 내용은 서버가 정해 보낸 그대로 보여 주기만 한다. 화면이 켜지기 전에 카드를 넣어 켜질 때 바로 그리게 한다 */
+// [Server -> Client RPC]
+void AJY_PlayerController::Client_ShowBlessingChoice_Implementation(const TArray<FJY_BlessingChoiceOption>& Options)
+{
+	const UJY_GameData* GameData = UJY_AssetManager::Get().GetGameData();
+	if (ensureMsgf(GameData->BlessingChoiceScreenClass.IsNull() == false, TEXT("DA_JY_GameData에 BlessingChoiceScreenClass가 없음")) == false)
+		return;
+
+	TSubclassOf<UJY_ScreenWidget> ScreenClass = GameData->BlessingChoiceScreenClass.LoadSynchronous();
+
+	auto SetOptionsBeforeActivate = [&Options](UJY_ScreenWidget& Screen)
+	{
+		UJY_BlessingChoiceScreen* BlessingChoiceScreen = CastChecked<UJY_BlessingChoiceScreen>(&Screen);
+		BlessingChoiceScreen->SetOptions(Options);
+	};
+	UJY_UIManagerSubsystem* UIManager = ULocalPlayer::GetSubsystem<UJY_UIManagerSubsystem>(GetLocalPlayer());
+	UIManager->PushScreen(JYGameplayTags::UI_Layer_GameMenu, ScreenClass, SetOptionsBeforeActivate);
 }
 
 /* [임시코드] (2장 B 끝나면 삭제) 데디 서버 월드에 그린 선은 클라 화면에 안 보여서 선 목록을 받아 내 월드에 그린다 */

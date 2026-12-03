@@ -17,8 +17,6 @@ class UJY_StatusEffectData;
 class UGameplayEffect;
 class UJY_EnemyDefinition;
 class UJY_BlessingData;
-class UJY_PassiveBlessingData;
-class UJY_DuoBlessingData;
 class UJY_CheatSetData;
 
 /* 게임 전체가 같이 쓰는 데이터 한 벌 (에셋 DA_JY_GameData) */
@@ -78,17 +76,9 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "GameplayEffect")
 	TSubclassOf<UGameplayEffect> HealGameplayEffect;
 
-	/* 모든 행동 축복 (DA_JY_BlessingData) — 가진 쪽은 계열·행동만 들고 수치는 여기서 찾는다 */
+	/* 모든 축복 — 행동·패시브·Duo (DA_JY_BlessingData). 가진 쪽은 계열·행동·Duo 태그만 들고 수치는 여기서 찾는다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
 	TObjectPtr<const UJY_BlessingData> BlessingData;
-
-	/* 모든 패시브 축복 (DA_JY_PassiveBlessingData) — 계열로 찾는다 */
-	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
-	TObjectPtr<const UJY_PassiveBlessingData> PassiveBlessingData;
-
-	/* 모든 Duo 축복 (DA_JY_DuoBlessingData) — Duo 태그로 찾는다 */
-	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
-	TObjectPtr<const UJY_DuoBlessingData> DuoBlessingData;
 
 	/* 치트 묶음 (DA_JY_CheatSetData) — JYCheatSet이 이름으로 찾는다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Cheat")

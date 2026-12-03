@@ -1,7 +1,5 @@
 #include "Blessing/JY_OwnedBlessingComponent.h"
 #include "Blessing/JY_BlessingData.h"
-#include "Blessing/JY_DuoBlessingData.h"
-#include "Blessing/JY_PassiveBlessingData.h"
 #include "System/JY_AssetManager.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_OwnedBlessingComponent)
@@ -18,7 +16,7 @@ void UJY_OwnedBlessingComponent::AddBlessing(const FGameplayTag& ElementTag, con
 {
 	const UJY_BlessingData* BlessingData = UJY_AssetManager::Get().GetBlessingData();
 	const FJY_BlessingEntry* BlessingEntry = BlessingData->FindBlessing(ElementTag, ActionTag);
-	if (ensureMsgf(BlessingEntry != nullptr && BlessingEntry->Levels.Num() > 0, TEXT("DA_JY_BlessingData에 %s / %s 줄이 없거나 Levels가 비어 있음"), *ElementTag.ToString(), *ActionTag.ToString()) == false)
+	if (ensureMsgf(BlessingEntry != nullptr && BlessingEntry->Levels.Num() > 0, TEXT("DA_JY_BlessingData의 Blessings에 %s / %s 줄이 없거나 Levels가 비어 있음"), *ElementTag.ToString(), *ActionTag.ToString()) == false)
 		return;
 
 	const int32 OwnedBlessingIndex = FindOwnedBlessingIndex(ActionTag);
@@ -48,9 +46,9 @@ void UJY_OwnedBlessingComponent::AddBlessing(const FGameplayTag& ElementTag, con
 // [Server]
 void UJY_OwnedBlessingComponent::AddPassiveBlessing(const FGameplayTag& ElementTag)
 {
-	const UJY_PassiveBlessingData* PassiveBlessingData = UJY_AssetManager::Get().GetPassiveBlessingData();
-	const FJY_PassiveBlessingEntry* PassiveEntry = PassiveBlessingData->FindPassive(ElementTag);
-	if (ensureMsgf(PassiveEntry != nullptr && PassiveEntry->Levels.Num() > 0, TEXT("DA_JY_PassiveBlessingData에 %s 줄이 없거나 Levels가 비어 있음"), *ElementTag.ToString()) == false)
+	const UJY_BlessingData* BlessingData = UJY_AssetManager::Get().GetBlessingData();
+	const FJY_PassiveBlessingEntry* PassiveEntry = BlessingData->FindPassive(ElementTag);
+	if (ensureMsgf(PassiveEntry != nullptr && PassiveEntry->Levels.Num() > 0, TEXT("DA_JY_BlessingData의 Passives에 %s 줄이 없거나 Levels가 비어 있음"), *ElementTag.ToString()) == false)
 		return;
 
 	if (ensureMsgf(HasElementBlessing(ElementTag) == true, TEXT("%s 패시브는 그 계열 행동 축복을 가진 뒤에만 얻는다"), *ElementTag.ToString()) == false)
@@ -75,9 +73,9 @@ void UJY_OwnedBlessingComponent::AddPassiveBlessing(const FGameplayTag& ElementT
 // [Server]
 void UJY_OwnedBlessingComponent::AddDuoBlessing(const FGameplayTag& DuoTag)
 {
-	const UJY_DuoBlessingData* DuoBlessingData = UJY_AssetManager::Get().GetDuoBlessingData();
-	const FJY_DuoBlessingEntry* DuoEntry = DuoBlessingData->FindDuo(DuoTag);
-	if (ensureMsgf(DuoEntry != nullptr, TEXT("DA_JY_DuoBlessingData에 %s 줄이 없음"), *DuoTag.ToString()) == false)
+	const UJY_BlessingData* BlessingData = UJY_AssetManager::Get().GetBlessingData();
+	const FJY_DuoBlessingEntry* DuoEntry = BlessingData->FindDuo(DuoTag);
+	if (ensureMsgf(DuoEntry != nullptr, TEXT("DA_JY_BlessingData의 Duos에 %s 줄이 없음"), *DuoTag.ToString()) == false)
 		return;
 
 	for (const FGameplayTag& RequiredElementTag : DuoEntry->RequiredElementTags)
@@ -127,8 +125,8 @@ int32 UJY_OwnedBlessingComponent::GetElementIncreaseRate(const FGameplayTag& Ele
 	if (OwnedPassiveBlessing == nullptr)
 		return 0;
 
-	const UJY_PassiveBlessingData* PassiveBlessingData = UJY_AssetManager::Get().GetPassiveBlessingData();
-	const FJY_PassiveBlessingEntry* PassiveEntry = PassiveBlessingData->FindPassive(ElementTag);
+	const UJY_BlessingData* BlessingData = UJY_AssetManager::Get().GetBlessingData();
+	const FJY_PassiveBlessingEntry* PassiveEntry = BlessingData->FindPassive(ElementTag);
 	const FJY_PassiveBlessingLevel& PassiveLevel = PassiveEntry->Levels[OwnedPassiveBlessing->Level - 1];
 
 	return PassiveLevel.ElementIncreaseRate;
@@ -141,10 +139,10 @@ int32 UJY_OwnedBlessingComponent::GetDuoIncreaseRate(const FGameplayTag& AttackE
 		return 0;
 
 	int32 IncreaseRate = 0;
-	const UJY_DuoBlessingData* DuoBlessingData = UJY_AssetManager::Get().GetDuoBlessingData();
+	const UJY_BlessingData* BlessingData = UJY_AssetManager::Get().GetBlessingData();
 	for (const FGameplayTag& DuoTag : OwnedDuoTags)
 	{
-		const FJY_DuoBlessingEntry* DuoEntry = DuoBlessingData->FindDuo(DuoTag);
+		const FJY_DuoBlessingEntry* DuoEntry = BlessingData->FindDuo(DuoTag);
 		if (DuoEntry->TargetElementTag != AttackElementTag || TargetStatusTags.HasTagExact(DuoEntry->ConditionStatusTag) == false)
 			continue;
 
@@ -191,10 +189,10 @@ void UJY_OwnedBlessingComponent::RemoveBlessingsWithoutElement(const FGameplayTa
 
 	/* 도는 중에 묶음을 고치지 않게 지울 태그를 먼저 모은다 */
 	FGameplayTagContainer RemovedDuoTags;
-	const UJY_DuoBlessingData* DuoBlessingData = UJY_AssetManager::Get().GetDuoBlessingData();
+	const UJY_BlessingData* BlessingData = UJY_AssetManager::Get().GetBlessingData();
 	for (const FGameplayTag& DuoTag : OwnedDuoTags)
 	{
-		const FJY_DuoBlessingEntry* DuoEntry = DuoBlessingData->FindDuo(DuoTag);
+		const FJY_DuoBlessingEntry* DuoEntry = BlessingData->FindDuo(DuoTag);
 		if (DuoEntry->RequiredElementTags.HasTagExact(ElementTag) == true)
 		{
 			RemovedDuoTags.AddTag(DuoTag);

@@ -10,3 +10,21 @@ const FJY_BlessingEntry* UJY_BlessingData::FindBlessing(const FGameplayTag& Elem
 	};
 	return Blessings.FindByPredicate(IsSameBlessing);
 }
+
+const FJY_PassiveBlessingEntry* UJY_BlessingData::FindPassive(const FGameplayTag& ElementTag) const
+{
+	auto IsSameElement = [&ElementTag](const FJY_PassiveBlessingEntry& Entry)
+	{
+		return Entry.ElementTag == ElementTag;
+	};
+	return Passives.FindByPredicate(IsSameElement);
+}
+
+const FJY_DuoBlessingEntry* UJY_BlessingData::FindDuo(const FGameplayTag& DuoTag) const
+{
+	auto IsSameDuo = [&DuoTag](const FJY_DuoBlessingEntry& Entry)
+	{
+		return Entry.DuoTag == DuoTag;
+	};
+	return Duos.FindByPredicate(IsSameDuo);
+}

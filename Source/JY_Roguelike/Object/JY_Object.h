@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GameplayTagContainer.h"
 #include "JY_Object.generated.h"
 
 class APawn;
@@ -58,6 +59,15 @@ public:
 
 	const FVector& GetActivationImpulse() const { return ActivationImpulse; }
 
+	/* [Server] 스폰한 스킬이 정함 — 시전자가 그 스킬에 가진 축복의 속성·상태이상 (축복 없으면 빈 태그). 발동 전에 부른다 */
+	void SetSourceBlessing(const FGameplayTag& InElementTag, const FGameplayTag& InStatusTag);
+
+	/* [Server] [Client] 이 물체의 속성 (Element.*, 없으면 빈 태그) */
+	const FGameplayTag& GetElementTag() const { return ElementTag; }
+
+	/* [Server] 스폰한 스킬 축복의 상태이상 (없으면 빈 태그) */
+	const FGameplayTag& GetSourceStatusTag() const { return SourceStatusTag; }
+
 	/* [Client] 부드러운 움직임 등 매 프레임 그려야 하는 Action — 등록한 동안만 Tick이 켜진다 */
 	void AddTickingAction(UJY_Action* Action);
 	void RemoveTickingAction(UJY_Action* Action);
@@ -103,11 +113,27 @@ private:
 	UPROPERTY(Transient, Replicated)
 	FVector_NetQuantize10 ActivationImpulse;
 
+	/* 복제 — 속성 (OnRep_State에서 함께 읽음, 모습 Action이 쓴다) */
+	UPROPERTY(Transient, Replicated)
+	FGameplayTag ElementTag;
+
+	/* 서버만 — 거는 상태이상 (피해 Action이 쓴다) */
+	UPROPERTY(Transient)
+	FGameplayTag SourceStatusTag;
+
 	/* 설정값 — BP_JY_*의 Class Defaults에서 수정 */
 
 	/* 한 번 발동하면 InActive로 끝 (항아리) */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Object")
 	bool bTriggerOnce = false;
+
+	/* 한 번 쓰고 끝나면(InActive) 사라짐 — 스킬이 놓는 장판 */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|Object", Meta = (EditCondition = "bTriggerOnce"))
+	bool bDestroyWhenFinished = false;
+
+	/* 끝난 뒤 사라지기까지 (초) — 꺼지는 이펙트가 다 사라질 시간 */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|Object", Meta = (ClampMin = "0.1", EditCondition = "bTriggerOnce && bDestroyWhenFinished"))
+	float DestroyDelaySeconds = 1.0f;
 
 	/* PreActive 시간 (초) — 0이면 바로 Active */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Object", Meta = (ClampMin = "0.0"))

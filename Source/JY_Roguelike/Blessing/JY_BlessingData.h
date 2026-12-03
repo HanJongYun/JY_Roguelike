@@ -5,6 +5,8 @@
 #include "GameplayTagContainer.h"
 #include "JY_BlessingData.generated.h"
 
+class UNiagaraSystem;
+
 /* 행동 축복 한 레벨의 수치 */
 USTRUCT(BlueprintType)
 struct FJY_BlessingLevel
@@ -37,6 +39,18 @@ struct FJY_BlessingEntry
 	/* 레벨별 수치 — [0]이 1레벨, 칸 수가 최대 레벨 */
 	UPROPERTY(EditDefaultsOnly)
 	TArray<FJY_BlessingLevel> Levels;
+
+	/* 휘두르기 이펙트 — 몽타주 노티파이의 이펙트 자리 태그 → 이펙트. 없는 자리는 노티파이의 기본 이펙트 */
+	UPROPERTY(EditDefaultsOnly, Category = "Effect", Meta = (Categories = "Vfx.Slot"))
+	TMap<FGameplayTag, TObjectPtr<UNiagaraSystem>> SwingEffects;
+
+	/* 맞은 적 자리에 띄우는 이펙트 (비우면 기본 맞힘 연출만) */
+	UPROPERTY(EditDefaultsOnly, Category = "Effect")
+	TObjectPtr<UNiagaraSystem> HitEffect;
+
+	/* 맞힐 때 공격자에게 보내는 이벤트 (번개 튕김 GA 발동 등, 비우면 안 보냄) */
+	UPROPERTY(EditDefaultsOnly, Category = "Effect", Meta = (Categories = "Event"))
+	FGameplayTag HitEventTag;
 };
 
 /* 패시브 축복 한 레벨의 수치 */

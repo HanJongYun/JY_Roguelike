@@ -7,6 +7,9 @@
 
 struct FJY_BlessingEntry;
 
+/* 가진 축복 목록이 바뀜 (얻기·레벨업·교체·사라짐) */
+DECLARE_MULTICAST_DELEGATE(FJY_OwnedBlessingsChangedDelegate);
+
 /* 가진 행동 축복 1개 — 수치는 DA_JY_BlessingData의 Blessings에서 계열·행동으로 찾는다 */
 USTRUCT()
 struct FJY_OwnedBlessing
@@ -38,7 +41,7 @@ struct FJY_OwnedPassiveBlessing
 	int32 Level = 1;
 };
 
-/* 캐릭터가 가진 축복 — 타격 순간 그 행동의 속성·상태이상·피해 증가를 알려 준다 (서버) */
+/* 캐릭터가 가진 축복 — 타격 순간 그 행동의 속성·상태이상·피해 증가를 알려 준다. 목록은 조종 클라에도 복제 (이펙트용) */
 UCLASS(ClassGroup = (JY))
 class UJY_OwnedBlessingComponent : public UActorComponent
 {
@@ -46,6 +49,9 @@ class UJY_OwnedBlessingComponent : public UActorComponent
 
 public:
 	UJY_OwnedBlessingComponent(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
+public:
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 public:
 	/* [Server] 행동 축복 얻기 — 같은 축복이면 레벨업, 같은 행동의 다른 축복이면 교체 */
@@ -57,7 +63,7 @@ public:
 	/* [Server] Duo 축복 얻기 — 필요한 두 계열의 행동 축복이 다 있어야 한다 */
 	void AddDuoBlessing(const FGameplayTag& DuoTag);
 
-	/* [Server] 이 행동에 붙은 축복. 없으면 nullptr */
+	/* [Server] [OwnClient] 이 행동에 붙은 축복. 없으면 nullptr */
 	const FJY_BlessingEntry* FindActionBlessing(const FGameplayTag& ActionTag) const;
 
 	/* [Server] 이 행동에 붙은 축복의 피해 증가 (만분율) */
@@ -70,6 +76,13 @@ public:
 	int32 GetDuoIncreaseRate(const FGameplayTag& AttackElementTag, const FGameplayTagContainer& TargetStatusTags) const;
 
 private:
+	/* [OwnClient] 복제로 목록이 바뀜 — 세 목록이 같은 함수를 쓴다 */
+	UFUNCTION()
+	void OnRep_OwnedBlessings();
+
+	/* [Server] [OwnClient] 바뀜 알리기 */
+	void BroadcastOwnedBlessingsChanged();
+
 	/* 이 행동에 붙은 축복의 목록 번호. 없으면 INDEX_NONE */
 	int32 FindOwnedBlessingIndex(const FGameplayTag& ActionTag) const;
 
@@ -79,18 +92,24 @@ private:
 	/* 이 계열의 행동 축복이 하나도 없으면 그 계열에 딸린 패시브·Duo를 지운다 */
 	void RemoveBlessingsWithoutElement(const FGameplayTag& ElementTag);
 
+public:
+	/* 델리게이트 */
+
+	/* [Server] [OwnClient] 가진 축복이 바뀜 — 축복 UI·이펙트가 다시 읽는다 */
+	FJY_OwnedBlessingsChangedDelegate OnOwnedBlessingsChanged;
+
 private:
-	/* 가진 축복 (서버만) */
+	/* 가진 축복 — 조종 클라에만 복제 (ReplicatedUsing = OnRep_OwnedBlessings) */
 
 	/* 행동 축복 — 행동 하나에 하나 */
-	UPROPERTY()
+	UPROPERTY(ReplicatedUsing = OnRep_OwnedBlessings)
 	TArray<FJY_OwnedBlessing> OwnedBlessings;
 
 	/* 패시브 축복 — 계열 하나에 하나 */
-	UPROPERTY()
+	UPROPERTY(ReplicatedUsing = OnRep_OwnedBlessings)
 	TArray<FJY_OwnedPassiveBlessing> OwnedPassiveBlessings;
 
 	/* Duo 축복 — 수치는 DA_JY_BlessingData의 Duos에서 태그로 찾는다 */
-	UPROPERTY()
+	UPROPERTY(ReplicatedUsing = OnRep_OwnedBlessings)
 	FGameplayTagContainer OwnedDuoTags;
 };

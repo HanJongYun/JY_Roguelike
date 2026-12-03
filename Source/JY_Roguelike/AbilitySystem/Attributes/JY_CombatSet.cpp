@@ -9,6 +9,7 @@ UJY_CombatSet::UJY_CombatSet()
 	, AttackBonus(0.0f)
 	, CritChance(10.0f)
 	, CritMultiplier(200.0f)
+	, AttackSpeedBonus(0.0f)
 {
 }
 
@@ -20,6 +21,7 @@ void UJY_CombatSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 	DOREPLIFETIME_CONDITION_NOTIFY(UJY_CombatSet, AttackBonus, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UJY_CombatSet, CritChance, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UJY_CombatSet, CritMultiplier, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UJY_CombatSet, AttackSpeedBonus, COND_OwnerOnly, REPNOTIFY_Always);
 }
 
 // [OwnClient]
@@ -44,4 +46,10 @@ void UJY_CombatSet::OnRep_CritChance(const FGameplayAttributeData& OldValue)
 void UJY_CombatSet::OnRep_CritMultiplier(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UJY_CombatSet, CritMultiplier, OldValue);
+}
+
+// [OwnClient]
+void UJY_CombatSet::OnRep_AttackSpeedBonus(const FGameplayAttributeData& OldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UJY_CombatSet, AttackSpeedBonus, OldValue);
 }

@@ -1,5 +1,6 @@
 #include "AbilitySystem/Abilities/JY_GameplayAbility_MeleeCombo.h"
 #include "AbilitySystem/JY_AbilitySystemComponent.h"
+#include "AbilitySystem/Attributes/JY_CombatSet.h"
 #include "AbilitySystem/Tasks/JY_AbilityTask_WaitDirection.h"
 #include "AbilitySystem/Tasks/JY_AbilityTask_WaitLanded.h"
 #include "AbilitySystem/Tasks/JY_AbilityTask_WaitMoveInput.h"
@@ -101,7 +102,12 @@ void UJY_GameplayAbility_MeleeCombo::OnDirectionReceived(const FVector& Directio
 
 	/* 몽타주는 실행 동안 1개 — 다음 타는 섹션 연결로만 바뀌어 태스크 교체가 없다 */
 	const FJY_MeleeComboStep& FirstStep = ActiveCombo->Steps[0];
-	PlayMontageUntilEnd(ActiveCombo->Montage, ActiveCombo->PlayRate, FirstStep.AttackSection);
+
+	/* 공속 증가 %만큼 빠르게 — 서버·조종 클라가 같은 속성 값(본인 복제)을 읽어 같은 속도로 돈다 */
+	const UJY_AbilitySystemComponent* ComboASC = GetJYAbilitySystemComponentFromActorInfo();
+	const float AttackSpeedBonus = ComboASC->GetNumericAttribute(UJY_CombatSet::GetAttackSpeedBonusAttribute());
+	const float ComboPlayRate = ActiveCombo->PlayRate * (1.0f + AttackSpeedBonus / 100.0f);
+	PlayMontageUntilEnd(ActiveCombo->Montage, ComboPlayRate, FirstStep.AttackSection);
 }
 
 // [OwnClient] 실행 중 다시 누름 — 엔진이 실행 중 인스턴스에 전달(AbilitySystemComponent_Abilities.cpp:2914~2934)
@@ -113,9 +119,12 @@ void UJY_GameplayAbility_MeleeCombo::InputPressed(const FGameplayAbilitySpecHand
 {
 	Super::InputPressed(Handle, ActorInfo, ActivationInfo);
 
+	/* Attack 구간이면 그 타, Recover 구간이면 방금 끝난 타 (시작 노티파이로 센 번호) */
 	const int32 StepIndex = GetCurrentStepIndex();
+	const bool bInRecover = StepIndex == INDEX_NONE;
+	const int32 FinishedStepIndex = bInRecover == true ? ActiveStepIndex : StepIndex;
 	const int32 LastStepIndex = ActiveCombo->Steps.Num() - 1;
-	if (StepIndex == INDEX_NONE || StepIndex == LastStepIndex || bNextStepQueued == true)
+	if (FinishedStepIndex == INDEX_NONE || FinishedStepIndex >= LastStepIndex || bNextStepQueued == true)
 		return;
 
 	bNextStepQueued = true;
@@ -127,8 +136,16 @@ void UJY_GameplayAbility_MeleeCombo::InputPressed(const FGameplayAbilitySpecHand
 	const FVector Direction = ComputeCursorDirection();
 	DirectionTask->SendDirection(Direction, FGameplayTag());
 
+	const FName NextSection = ActiveCombo->Steps[FinishedStepIndex + 1].AttackSection;
+
+	/* 회수 동작 중이면 기다리지 않고 바로 다음 타로 끊는다 — 클라가 먼저 넘기고 서버에도 RPC(AbilitySystemComponent_Abilities.cpp:3540) */
+	if (bInRecover == true)
+	{
+		MontageJumpToSection(NextSection);
+		return;
+	}
+
 	const FName CurrentSection = ActiveCombo->Steps[StepIndex].AttackSection;
-	const FName NextSection = ActiveCombo->Steps[StepIndex + 1].AttackSection;
 	MontageSetNextSectionName(CurrentSection, NextSection);
 }
 

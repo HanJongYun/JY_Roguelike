@@ -27,6 +27,9 @@ UJY_GameplayAbility_Skill::UJY_GameplayAbility_Skill(const FObjectInitializer& O
 	CancelAbilitiesWithTag.AddTag(JYGameplayTags::Ability_Type_Skill);
 	BlockAbilitiesWithTag.AddTag(JYGameplayTags::Ability_Type_Jump);
 
+	/* 스킬은 대시로 못 끊는다 — 대시가 스킬 몽타주를 덮어 끊으므로 아예 발동을 막는다. 화살비만 풀어 둔다 */
+	BlockAbilitiesWithTag.AddTag(JYGameplayTags::Ability_Type_Dash);
+
 	/* 끊기 구간에서 같은 스킬을 다시 누르면 지금 실행을 끝내고 새로 시작 (InputPressed) */
 	bRetriggerInstancedAbility = true;
 }

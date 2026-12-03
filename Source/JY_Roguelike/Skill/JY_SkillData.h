@@ -8,6 +8,8 @@
 class UJY_GameplayAbility_Skill;
 class UGameplayEffect;
 class UTexture2D;
+class UCameraShakeBase;
+class AJY_Object;
 
 /* 스킬 1종 — GA 밖(스킬 컴포넌트·쿨타임·피해·HUD)에서도 읽는 값 */
 USTRUCT(BlueprintType)
@@ -34,6 +36,30 @@ struct FJY_SkillEntry
 	/* 타격 1회 행동 배율 (만분율, 10000 = 공격력 그대로) */
 	UPROPERTY(EditDefaultsOnly, Meta = (ClampMin = "0"))
 	int32 ActionMultiplier = 10000;
+
+	/* 맞은 캐릭터 적을 미는 속도 (cm/s) */
+	UPROPERTY(EditDefaultsOnly, Category = "Hit", Meta = (ClampMin = "0"))
+	float KnockbackSpeed = 400.0f;
+
+	/* Mass 적을 옆으로 미는 힘 — 힘 ÷ 적 질량 = 속도 (cm/s) */
+	UPROPERTY(EditDefaultsOnly, Category = "Hit", Meta = (ClampMin = "0"))
+	float KnockbackForce = 0.0f;
+
+	/* Mass 적을 위로 띄우는 힘 — 힘 ÷ 적 질량 = 속도 (cm/s) */
+	UPROPERTY(EditDefaultsOnly, Category = "Hit", Meta = (ClampMin = "0"))
+	float KnockbackLiftForce = 0.0f;
+
+	/* 맞은 쪽 피격 연출 큐 (GameplayCue.Hit.*) */
+	UPROPERTY(EditDefaultsOnly, Category = "Hit", Meta = (Categories = "GameplayCue"))
+	FGameplayTag HitCueTag;
+
+	/* 맞혔을 때 내 화면 흔들림 (비우면 없음) */
+	UPROPERTY(EditDefaultsOnly, Category = "Hit")
+	TSubclassOf<UCameraShakeBase> HitCameraShake;
+
+	/* 맞힘 자리 바닥에 놓을 물체 (내려찍기 영역 등, 비우면 안 놓음) — 속성별 모습·효과는 물체 BP의 Action이 정한다 */
+	UPROPERTY(EditDefaultsOnly, Category = "Hit")
+	TArray<TSubclassOf<AJY_Object>> HitSpawnActors;
 
 	UPROPERTY(EditDefaultsOnly)
 	FText DisplayName;

@@ -7,6 +7,9 @@
 class UJY_AbilitySystemComponent;
 class UAnimMontage;
 class UCameraShakeBase;
+class AJY_Object;
+struct FJY_BlessingEntry;
+struct FJY_CombatTarget;
 struct FJY_HitShape;
 
 /* 어빌리티가 입력에 어떻게 반응해 발동하는지 */
@@ -45,10 +48,23 @@ protected:
 	/* [Server] [OwnClient] 모양 안 적 판정 — 서버는 피해·밀기·피격 연출, 조종 클라는 맞으면 화면만 흔듦. ActionMultiplier = 행동 배율(만분율), ActionTag = 행동(Skill.*), KnockbackForce·KnockbackLiftForce = Mass 적을 밀고 띄우는 힘 */
 	void ApplyHitInShape(const FJY_HitShape& Shape, const FTransform& Origin, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection = FVector::ZeroVector) const;
 
+	/* [Server] 맞힘 자리 아래 바닥에 물체들(내려찍기 영역 등)을 놓고 발동 — 이 행동 축복의 속성·상태이상을 물체에 넘긴다 */
+	void SpawnHitActors(const TArray<TSubclassOf<AJY_Object>>& ActorClasses, const FGameplayTag& ActionTag, const FVector& Location) const;
+
 	/* [Server] [OwnClient] 몽타주 재생 — 끝나면 어빌리티 정상 종료, 끊기면 취소 종료 */
 	void PlayMontageUntilEnd(UAnimMontage* MontageToPlay, float MontagePlayRate, FName StartSection = NAME_None, float RootMotionScale = 1.0f);
 
+	/* [Server] [OwnClient] 이 행동에 붙은 가진 축복. 없으면 nullptr */
+	const FJY_BlessingEntry* FindActionBlessing(const FGameplayTag& ActionTag) const;
+
 private:
+
+	/* [OwnClient] 맞은 적마다 축복 맞힘 이펙트 */
+	void SpawnBlessingHitEffects(const FJY_BlessingEntry& ActionBlessing, TConstArrayView<FJY_CombatTarget> Targets) const;
+
+	/* [OwnClient] 축복의 맞힘 이벤트를 나에게 보냄 — 맞은 자리들을 실어 (번개 튕김 GA) */
+	void SendBlessingHitEvent(const FJY_BlessingEntry& ActionBlessing, TConstArrayView<FJY_CombatTarget> Targets) const;
+
 	UFUNCTION()
 	void OnMontageEnded();
 

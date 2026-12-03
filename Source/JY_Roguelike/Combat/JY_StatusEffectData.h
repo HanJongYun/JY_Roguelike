@@ -8,6 +8,7 @@
 
 class UGameplayEffect;
 class UNiagaraDataChannelAsset;
+struct FJY_EnemyStatusFragment;
 
 /* 몸 이펙트 위치를 적 몸 어디에 찍을지 */
 UENUM()
@@ -64,6 +65,26 @@ struct FJY_StatusEffectEntry
 	UPROPERTY(EditDefaultsOnly, Category = "Mass", Meta = (ClampMin = "0"))
 	float MassTickDamage = 0.0f;
 
+	/* 게이지형 (빙결) — 맞을 때마다 게이지가 이만큼 참 (가득 = 1). 0이면 기간형. 게이지형은 기간·틱 칸 대신 아래 칸을 쓴다 */
+	UPROPERTY(EditDefaultsOnly, Category = "Mass|Gauge", Meta = (ClampMin = "0", ClampMax = "1"))
+	float MassGaugePerHit = 0.0f;
+
+	/* 안 맞는 동안 초당 줄어드는 게이지 */
+	UPROPERTY(EditDefaultsOnly, Category = "Mass|Gauge", Meta = (ClampMin = "0", EditCondition = "MassGaugePerHit > 0"))
+	float MassGaugeDecayPerSecond = 0.25f;
+
+	/* 게이지가 가득 차기 직전의 느려짐 (0.6 = 60% 느림) — 게이지에 비례 */
+	UPROPERTY(EditDefaultsOnly, Category = "Mass|Gauge", Meta = (ClampMin = "0", ClampMax = "1", EditCondition = "MassGaugePerHit > 0"))
+	float MassMaxSlow = 0.6f;
+
+	/* 게이지가 가득 차면 거는 상태 (빙결 → 얼음) — 걸면 게이지는 0부터 */
+	UPROPERTY(EditDefaultsOnly, Category = "Mass|Gauge", Meta = (Categories = "Status.Effect", EditCondition = "MassGaugePerHit > 0"))
+	FGameplayTag MassFullGaugeStatusTag;
+
+	/* 걸린 동안 Mass 적 시간 배율 — 이동과 모션에 곱한다 (얼음 = 0) */
+	UPROPERTY(EditDefaultsOnly, Category = "Mass", Meta = (ClampMin = "0", ClampMax = "1"))
+	float MassTimeScale = 1.0f;
+
 	/* Mass 적 몸 이펙트 목록 — 클라가 걸린 적 위치를 줄마다 그 채널에 쓴다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Mass", Meta = (TitleProperty = "Channel"))
 	TArray<FJY_MassBodyEffect> MassBodyEffects;
@@ -88,6 +109,12 @@ public:
 
 	/* Mass 적의 상태 비트를 상태이상 태그로 바꿔 더한다 — Actor 적과 같은 태그로 조건을 보게 */
 	void AppendStatusTags(uint8 StatusFlags, FGameplayTagContainer& OutStatusTags) const;
+
+	/* Mass 적 시간 배율 — 걸린 상태의 MassTimeScale을 곱한다 (얼음 = 0). 클라는 복제받은 비트로 모션 속도를 정한다 */
+	float ComputeMassTimeScale(uint8 StatusFlags) const;
+
+	/* [Server] Mass 적 이동 속도 배율 — 시간 배율 × 게이지형 상태(빙결)의 느려짐 */
+	float ComputeMassSpeedScale(const FJY_EnemyStatusFragment& Status) const;
 
 public:
 	/* 설정값 — DA_JY_StatusEffectData */

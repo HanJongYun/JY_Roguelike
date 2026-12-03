@@ -6,7 +6,6 @@
 #include "JY_GameplayAbility_Skill.generated.h"
 
 struct FJY_SkillEntry;
-class UCameraShakeBase;
 
 /* 스킬 GA 공통 — 쿨타임, 스킬 데이터 칸 찾기, 끊기 구간 */
 UCLASS(Abstract)
@@ -44,27 +43,4 @@ protected:
 private:
 	UFUNCTION()
 	void OnMoveInput();
-
-protected:
-	/* 설정값 — GA_JY_Skill_* 의 Class Defaults */
-
-	/* 맞은 적을 미는 속도 (cm/s) */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
-	float KnockbackSpeed = 400.0f;
-
-	/* Mass 적을 옆으로 미는 힘 — 힘 ÷ 적 질량 = 속도 (cm/s) */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill", meta = (ClampMin = "0.0"))
-	float KnockbackForce = 0.0f;
-
-	/* Mass 적을 위로 띄우는 힘 — 힘 ÷ 적 질량 = 속도 (cm/s) */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill", meta = (ClampMin = "0.0"))
-	float KnockbackLiftForce = 0.0f;
-
-	/* 피격 연출 큐 */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill", Meta = (Categories = "GameplayCue"))
-	FGameplayTag HitCueTag;
-
-	/* 맞혔을 때 내 화면 흔들림 (비우면 없음) */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
-	TSubclassOf<UCameraShakeBase> HitCameraShake;
 };

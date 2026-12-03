@@ -101,6 +101,12 @@ void UJY_AreaDamageAction::ApplyDamage()
 	if (Object == nullptr)
 		return;
 
+	const FGameplayTag AppliedStatusTag = bUseSourceStatus == true ? Object->GetSourceStatusTag() : StatusTag;
+
+	/* 놓은 스킬의 축복을 따르는 영역은 축복이 없으면(기본 내려찍기) 피해도 주지 않는다 */
+	if (bUseSourceStatus == true && AppliedStatusTag.IsValid() == false)
+		return;
+
 	UWorld* World = GetWorld();
 	const FVector Center = GetCenter();
 	const FTransform HitOrigin = GetHitOrigin();
@@ -116,11 +122,14 @@ void UJY_AreaDamageAction::ApplyDamage()
 	HitPayload.BaseDamage = Damage;
 	HitPayload.HitCueTag = HitCueTag;
 	HitPayload.Instigator = InstigatorActor;
-	HitPayload.StatusTag = StatusTag;
+	HitPayload.StatusTag = AppliedStatusTag;
 	HitPayload.KnockbackHeight = KnockbackHeight;
 
 	for (const FJY_CombatTarget& Target : Targets)
 	{
+		if (bExcludeInstigator == true && Target.Actor.Get() == InstigatorActor)
+			continue;
+
 		const double* LastHitTime = LastHitTimes.Find(Target);
 		if (bHitEachTargetOnce == true && LastHitTime != nullptr)
 			continue;

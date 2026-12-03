@@ -345,6 +345,41 @@ void UJY_AnimGraphToolset::SetPropertyAsText(UObject* Object, FName PropertyName
 	}
 }
 
+/* 배열 + 버튼과 같은 순서 — 원소는 Object를 바깥으로 둔 하위 오브젝트라 BP 저장 시 CDO와 함께 저장된다 */
+UObject* UJY_AnimGraphToolset::AddInstancedArrayElement(UObject* Object, FName PropertyName, UClass* InstanceClass)
+{
+	if (Object == nullptr || InstanceClass == nullptr)
+	{
+		UKismetSystemLibrary::RaiseScriptError(TEXT("Object or InstanceClass is null."));
+		return nullptr;
+	}
+
+	UClass* ObjectClass = Object->GetClass();
+	FArrayProperty* ArrayProperty = FindFProperty<FArrayProperty>(ObjectClass, PropertyName);
+	FObjectProperty* ElementProperty = ArrayProperty != nullptr ? CastField<FObjectProperty>(ArrayProperty->Inner) : nullptr;
+	if (ElementProperty == nullptr || InstanceClass->IsChildOf(ElementProperty->PropertyClass) == false)
+	{
+		UKismetSystemLibrary::RaiseScriptError(FString::Printf(TEXT("'%s' is not an object array of %s on %s."), *PropertyName.ToString(), *InstanceClass->GetName(), *ObjectClass->GetName()));
+		return nullptr;
+	}
+
+	Object->Modify();
+	Object->PreEditChange(ArrayProperty);
+	UObject* Instance = NewObject<UObject>(Object, InstanceClass, NAME_None, RF_Transactional | (Object->GetFlags() & RF_ArchetypeObject) | (Object->HasAnyFlags(RF_ClassDefaultObject) == true ? RF_ArchetypeObject : RF_NoFlags));
+	FScriptArrayHelper ArrayHelper(ArrayProperty, ArrayProperty->ContainerPtrToValuePtr<void>(Object));
+	const int32 NewIndex = ArrayHelper.AddValue();
+	ElementProperty->SetObjectPropertyValue(ArrayHelper.GetRawPtr(NewIndex), Instance);
+	FPropertyChangedEvent ChangedEvent(ArrayProperty, EPropertyChangeType::ArrayAdd);
+	Object->PostEditChangeProperty(ChangedEvent);
+
+	UBlueprint* Blueprint = Cast<UBlueprint>(ObjectClass->ClassGeneratedBy);
+	if (Blueprint != nullptr)
+	{
+		FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint);
+	}
+	return Instance;
+}
+
 /* 최상위 속성으로 편집 이벤트를 보내야 에셋 후처리가 돈다 (예: 스켈레탈 메시 재빌드 SkeletalMesh.cpp:1521~1525) */
 void UJY_AnimGraphToolset::SetPropertyPathAsText(UObject* Object, const FString& PropertyPath, const FString& ValueText)
 {
@@ -459,7 +494,8 @@ TArray<FString> UJY_AnimGraphToolset::SampleBoneLocation(UAnimSequence* Sequence
 		const FFrameTime FrameTime = FrameRate.AsFrameTime(Time);
 		const FTransform Pose = DataModel->EvaluateBoneTrackTransform(BoneName, FrameTime, EAnimInterpolationType::Linear);
 		const FVector Location = Pose.GetLocation();
-		Result.Add(FString::Printf(TEXT("%.3f %.1f %.1f %.1f"), Time, Location.X, Location.Y, Location.Z));
+		const FRotator Rotation = Pose.Rotator();
+		Result.Add(FString::Printf(TEXT("%.3f %.1f %.1f %.1f %.1f %.1f %.1f"), Time, Location.X, Location.Y, Location.Z, Rotation.Pitch, Rotation.Yaw, Rotation.Roll));
 	}
 	return Result;
 }

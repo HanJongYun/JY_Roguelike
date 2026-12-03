@@ -3,13 +3,24 @@
 #include "Blessing/JY_BlessingData.h"
 #include "Blessing/JY_OwnedBlessingComponent.h"
 #include "Combat/JY_CombatQuerySubsystem.h"
+#include "Object/JY_Object.h"
 #include "System/JY_GameplayTags.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Animation/AnimMontage.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
+#include "AbilitySystemBlueprintLibrary.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_GameplayAbility)
+
+namespace JY_GameplayAbility
+{
+	/* 놓을 물체의 바닥 찾기 — 위로 조금, 아래로 넉넉히 (cm) */
+	static constexpr float FloorTraceUp = 100.0f;
+	static constexpr float FloorTraceDown = 1000.0f;
+}
 
 UJY_GameplayAbility::UJY_GameplayAbility(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -76,16 +87,29 @@ void UJY_GameplayAbility::ApplyHitInShape(const FJY_HitShape& Shape, const FTran
 	const UJY_CombatQuerySubsystem* CombatQuery = World->GetSubsystem<UJY_CombatQuerySubsystem>();
 	TArray<FJY_CombatTarget> Targets;
 	CombatQuery->FindTargets(Shape, Origin, AvatarActor, OUT Targets);
+
 	if (Targets.Num() == 0)
 		return;
+
+	const FJY_BlessingEntry* ActionBlessing = FindActionBlessing(ActionTag);
+
+	/* 화면 흔들림과 같은 순간 — 서버 답을 기다리면 늦다 */
+	if (CurrentActorInfo->IsLocallyControlled() == true && ActionBlessing != nullptr)
+	{
+		SpawnBlessingHitEffects(*ActionBlessing, Targets);
+
+		/* 맞힘 이벤트 GA(번개 튕김)는 예측 발동 — 조종 클라가 보내면 같은 자리로 서버에서도 돈다 */
+		if (ActionBlessing->HitEventTag.IsValid() == true)
+		{
+			SendBlessingHitEvent(*ActionBlessing, Targets);
+		}
+	}
 
 	if (CurrentActorInfo->IsNetAuthority() == true)
 	{
 		/* 이 행동에 축복이 붙어 있으면 칼 피해가 그 계열 속성이 되고 상태이상을 건다. 없으면 물리 */
 		FGameplayTag ElementTag = JYGameplayTags::Element_Physical;
 		FGameplayTag StatusTag;
-		const UJY_OwnedBlessingComponent* OwnedBlessingComponent = AvatarActor->FindComponentByClass<UJY_OwnedBlessingComponent>();
-		const FJY_BlessingEntry* ActionBlessing = OwnedBlessingComponent->FindActionBlessing(ActionTag);
 		if (ActionBlessing != nullptr)
 		{
 			ElementTag = ActionBlessing->ElementTag;
@@ -118,6 +142,89 @@ void UJY_GameplayAbility::ApplyHitInShape(const FJY_HitShape& Shape, const FTran
 		const APlayerController* PlayerController = CurrentActorInfo->PlayerController.Get();
 		APlayerCameraManager* CameraManager = PlayerController->PlayerCameraManager;
 		CameraManager->StartCameraShake(HitCameraShake);
+	}
+}
+
+// [Server] [OwnClient]
+/* 표 데이터는 양쪽에 있고 가진 목록은 조종 클라에 복제된다 */
+const FJY_BlessingEntry* UJY_GameplayAbility::FindActionBlessing(const FGameplayTag& ActionTag) const
+{
+	const AActor* AvatarActor = GetAvatarActorFromActorInfo();
+	const UJY_OwnedBlessingComponent* OwnedBlessingComponent = AvatarActor->FindComponentByClass<UJY_OwnedBlessingComponent>();
+	return OwnedBlessingComponent->FindActionBlessing(ActionTag);
+}
+
+// [OwnClient]
+void UJY_GameplayAbility::SpawnBlessingHitEffects(const FJY_BlessingEntry& ActionBlessing, TConstArrayView<FJY_CombatTarget> Targets) const
+{
+	if (ActionBlessing.HitEffect == nullptr)
+		return;
+
+	UWorld* World = GetWorld();
+	for (const FJY_CombatTarget& Target : Targets)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, ActionBlessing.HitEffect, Target.Location);
+	}
+}
+
+// [OwnClient]
+/* Mass 적은 액터가 없어 위치로 넘긴다 — 받는 GA가 그 자리 주변 적을 다시 찾는다. 이벤트로 발동한 예측 GA는 이벤트 값을 서버로 보낸다 (AbilitySystemComponent_Abilities.cpp:1937) */
+void UJY_GameplayAbility::SendBlessingHitEvent(const FJY_BlessingEntry& ActionBlessing, TConstArrayView<FJY_CombatTarget> Targets) const
+{
+	FGameplayAbilityTargetDataHandle TargetDataHandle;
+	for (const FJY_CombatTarget& Target : Targets)
+	{
+		FGameplayAbilityTargetData_LocationInfo* LocationData = new FGameplayAbilityTargetData_LocationInfo();
+		LocationData->TargetLocation.LocationType = EGameplayAbilityTargetingLocationType::LiteralTransform;
+		LocationData->TargetLocation.LiteralTransform = FTransform(Target.Location);
+		TargetDataHandle.Add(LocationData);
+	}
+
+	AActor* AvatarActor = GetAvatarActorFromActorInfo();
+	FGameplayEventData EventData;
+	EventData.Instigator = AvatarActor;
+	EventData.TargetData = TargetDataHandle;
+	UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(AvatarActor, ActionBlessing.HitEventTag, EventData);
+}
+
+// [Server]
+/* 판정 원점은 몸 높이라 아래로 바닥을 찾아 놓는다 (화살비 지점·내려찍기 착지 공용) */
+void UJY_GameplayAbility::SpawnHitActors(const TArray<TSubclassOf<AJY_Object>>& ActorClasses, const FGameplayTag& ActionTag, const FVector& Location) const
+{
+	if (CurrentActorInfo->IsNetAuthority() == false || ActorClasses.IsEmpty() == true)
+		return;
+
+	/* 속성별 모습·상태이상은 물체의 Action이 정한다 — 스킬은 무엇을 놓을지만 안다 */
+	FGameplayTag ElementTag;
+	FGameplayTag StatusTag;
+	const FJY_BlessingEntry* ActionBlessing = FindActionBlessing(ActionTag);
+	if (ActionBlessing != nullptr)
+	{
+		ElementTag = ActionBlessing->ElementTag;
+		StatusTag = ActionBlessing->StatusTag;
+	}
+
+	UWorld* World = GetWorld();
+	const FVector TraceStart = Location + FVector(0.0f, 0.0f, JY_GameplayAbility::FloorTraceUp);
+	const FVector TraceEnd = Location - FVector(0.0f, 0.0f, JY_GameplayAbility::FloorTraceDown);
+	FHitResult FloorHit;
+	const bool bFloorFound = World->LineTraceSingleByObjectType(OUT FloorHit, TraceStart, TraceEnd, FCollisionObjectQueryParams(ECC_WorldStatic));
+	const FVector FloorLocation = bFloorFound == true ? FloorHit.ImpactPoint : Location;
+
+	APawn* AvatarPawn = Cast<APawn>(GetAvatarActorFromActorInfo());
+	FActorSpawnParameters SpawnParameters;
+	SpawnParameters.Owner = AvatarPawn;
+	SpawnParameters.Instigator = AvatarPawn;
+	SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FRotator YawRotation(0.0f, AvatarPawn->GetActorRotation().Yaw, 0.0f);
+	for (const TSubclassOf<AJY_Object>& ActorClass : ActorClasses)
+	{
+		if (ActorClass == nullptr)
+			continue;
+
+		AJY_Object* PlacedObject = World->SpawnActor<AJY_Object>(ActorClass, FloorLocation, YawRotation, SpawnParameters);
+		PlacedObject->SetSourceBlessing(ElementTag, StatusTag);
+		PlacedObject->RequestActivate(AvatarPawn);
 	}
 }
 

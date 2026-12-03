@@ -472,6 +472,39 @@ void UJY_CheatManager::SendFlowFieldDebugLines()
 	PlayerController->Client_DrawFlowFieldDebug(LineStarts, LineEnds, LineColors, OutlineStarts, OutlineEnds, JY_FlowFieldDebug::LineLifetimeSeconds);
 }
 
+// [OwnClient]
+void UJY_CheatManager::JYPressInput(FName InputTagName, float ShotDelaySeconds)
+{
+	AJY_PlayerState* JYPlayerState = GetJYPlayerState();
+	if (JYPlayerState == nullptr)
+		return;
+
+	const FGameplayTag InputTag = FGameplayTag::RequestGameplayTag(InputTagName, false);
+	if (InputTag.IsValid() == false)
+		return;
+
+	/* 눌림·뗌은 컨트롤러 입력 처리 때 모아서 처리된다 — 다음 틱에 떼야 한 번 누른 것과 같다 */
+	UJY_AbilitySystemComponent* JYASC = JYPlayerState->GetJYAbilitySystemComponent();
+	JYASC->AbilityInputTagPressed(InputTag);
+	auto ReleaseInput = [JYASC, InputTag]()
+	{
+		JYASC->AbilityInputTagReleased(InputTag);
+	};
+	GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(JYASC, ReleaseInput));
+
+	if (ShotDelaySeconds <= 0.0f)
+		return;
+
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	auto TakeShot = [PlayerController]()
+	{
+		PlayerController->ConsoleCommand(TEXT("HighResShot 3"));
+	};
+	FTimerHandle ShotTimerHandle;
+	const FTimerDelegate ShotDelegate = FTimerDelegate::CreateWeakLambda(PlayerController, TakeShot);
+	GetWorld()->GetTimerManager().SetTimer(ShotTimerHandle, ShotDelegate, ShotDelaySeconds, false);
+}
+
 /* 접속 직후엔 PlayerState가 아직 없을 수 있다 */
 // [Server]
 AJY_PlayerState* UJY_CheatManager::GetJYPlayerState() const

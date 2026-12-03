@@ -90,6 +90,10 @@ public:
 	UFUNCTION(Exec, BlueprintAuthorityOnly)
 	void JYShowFlowField(bool bEnable);
 
+	/* 테스트 — 입력 태그 하나를 눌렀다 뗌 (예: JYPressInput InputTag.Attack 0.3 → 좌클릭, 0.3초 뒤 화면 저장) */
+	UFUNCTION(Exec)
+	void JYPressInput(FName InputTagName, float ShotDelaySeconds);
+
 private:
 	/* [임시코드] 플로우 필드 선을 모아 내 클라로 보낸다 — 2장 B 끝나면 삭제 */
 	void SendFlowFieldDebugLines();

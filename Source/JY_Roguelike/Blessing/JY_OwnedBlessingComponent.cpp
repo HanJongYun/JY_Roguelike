@@ -1,6 +1,7 @@
 #include "Blessing/JY_OwnedBlessingComponent.h"
 #include "Blessing/JY_BlessingData.h"
 #include "System/JY_AssetManager.h"
+#include "Net/UnrealNetwork.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_OwnedBlessingComponent)
 
@@ -9,6 +10,31 @@ UJY_OwnedBlessingComponent::UJY_OwnedBlessingComponent(const FObjectInitializer&
 {
 	/* 얻을 때와 타격 때만 동작 */
 	PrimaryComponentTick.bCanEverTick = false;
+
+	/* 조종 클라가 행동별 속성을 알아야 휘두르기·맞힘 이펙트를 고른다 */
+	SetIsReplicatedByDefault(true);
+}
+
+void UJY_OwnedBlessingComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const //override
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME_CONDITION(ThisClass, OwnedBlessings, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(ThisClass, OwnedPassiveBlessings, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(ThisClass, OwnedDuoTags, COND_OwnerOnly);
+}
+
+// [OwnClient]
+void UJY_OwnedBlessingComponent::OnRep_OwnedBlessings()
+{
+	BroadcastOwnedBlessingsChanged();
+}
+
+// [Server] [OwnClient]
+/* 서버는 OnRep이 안 불려 바꾼 자리에서 직접 부른다 */
+void UJY_OwnedBlessingComponent::BroadcastOwnedBlessingsChanged()
+{
+	OnOwnedBlessingsChanged.Broadcast();
 }
 
 // [Server]
@@ -26,6 +52,7 @@ void UJY_OwnedBlessingComponent::AddBlessing(const FGameplayTag& ElementTag, con
 		NewOwnedBlessing.ElementTag = ElementTag;
 		NewOwnedBlessing.ActionTag = ActionTag;
 		OwnedBlessings.Add(NewOwnedBlessing);
+		BroadcastOwnedBlessingsChanged();
 		return;
 	}
 
@@ -33,6 +60,7 @@ void UJY_OwnedBlessingComponent::AddBlessing(const FGameplayTag& ElementTag, con
 	if (OwnedBlessing.ElementTag == ElementTag)
 	{
 		OwnedBlessing.Level = FMath::Min(OwnedBlessing.Level + 1, BlessingEntry->Levels.Num());
+		BroadcastOwnedBlessingsChanged();
 		return;
 	}
 
@@ -41,6 +69,7 @@ void UJY_OwnedBlessingComponent::AddBlessing(const FGameplayTag& ElementTag, con
 	OwnedBlessing.ElementTag = ElementTag;
 	OwnedBlessing.Level = 1;
 	RemoveBlessingsWithoutElement(ReplacedElementTag);
+	BroadcastOwnedBlessingsChanged();
 }
 
 // [Server]
@@ -64,10 +93,12 @@ void UJY_OwnedBlessingComponent::AddPassiveBlessing(const FGameplayTag& ElementT
 		FJY_OwnedPassiveBlessing NewOwnedPassiveBlessing;
 		NewOwnedPassiveBlessing.ElementTag = ElementTag;
 		OwnedPassiveBlessings.Add(NewOwnedPassiveBlessing);
+		BroadcastOwnedBlessingsChanged();
 		return;
 	}
 
 	OwnedPassiveBlessing->Level = FMath::Min(OwnedPassiveBlessing->Level + 1, PassiveEntry->Levels.Num());
+	BroadcastOwnedBlessingsChanged();
 }
 
 // [Server]
@@ -85,9 +116,10 @@ void UJY_OwnedBlessingComponent::AddDuoBlessing(const FGameplayTag& DuoTag)
 	}
 
 	OwnedDuoTags.AddTag(DuoTag);
+	BroadcastOwnedBlessingsChanged();
 }
 
-// [Server]
+// [Server] [OwnClient]
 const FJY_BlessingEntry* UJY_OwnedBlessingComponent::FindActionBlessing(const FGameplayTag& ActionTag) const
 {
 	const int32 OwnedBlessingIndex = FindOwnedBlessingIndex(ActionTag);

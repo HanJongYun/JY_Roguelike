@@ -35,6 +35,7 @@ namespace JYGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Type_Attack);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Type_Skill);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Type_Jump);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Type_Dash);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Start_Air);
 
 	/* Skill — 스킬 종류 식별 (스펙에 붙여 DA_JY_SkillData 칸을 찾음) */
@@ -49,6 +50,8 @@ namespace JYGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_Hit);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_DiveStart);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_SlamPose);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_TimeStop_Start);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_TimeStop_End);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Interact);
 
 	/* State — 어빌리티가 실행 중에 붙이는 태그 */

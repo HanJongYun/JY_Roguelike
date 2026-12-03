@@ -1,4 +1,5 @@
 #include "AbilitySystem/JY_AbilitySystemComponent.h"
+#include "System/JY_GameplayTags.h"
 #include "AbilitySystem/Abilities/JY_GameplayAbility.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_AbilitySystemComponent)
@@ -42,8 +43,15 @@ void UJY_AbilitySystemComponent::InvokeInputEventIfActive(FGameplayAbilitySpec& 
 }
 
 // [OwnClient]
+/* 조준 중(땅 조준 등 확정 대기)이면 공격 입력은 발동 대신 확정 — 엔진 입력 번호 방식의 확정 입력과 같은 규칙 (AbilitySystemComponent_Abilities.cpp:2796) */
 void UJY_AbilitySystemComponent::AbilityInputTagPressed(const FGameplayTag& InputTag)
 {
+	if (InputTag == JYGameplayTags::InputTag_Attack && GenericLocalConfirmCallbacks.IsBound() == true)
+	{
+		LocalInputConfirm();
+		return;
+	}
+
 	for (const FGameplayAbilitySpec& AbilitySpec : ActivatableAbilities.Items)
 	{
 		if (AbilitySpec.GetDynamicSpecSourceTags().HasTagExact(InputTag) == true)

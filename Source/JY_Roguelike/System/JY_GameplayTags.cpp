@@ -32,6 +32,7 @@ namespace JYGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Type_Attack,     "Ability.Type.Attack",     "기본 공격. 대시·점프·스킬이 이 태그로 공격을 취소한다.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Type_Skill,      "Ability.Type.Skill",      "스킬 공통. 스킬끼리 겹치지 않게 막는 태그.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Type_Jump,       "Ability.Type.Jump",       "점프. 스킬 중엔 막힌다.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Type_Dash,       "Ability.Type.Dash",       "대시. 화살비를 뺀 스킬 중엔 막힌다.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Start_Air,       "Ability.Start.Air",       "공중에서 시작 표시 (첫 방향 TargetData의 ApplicationTag) — 공중 콤보·공중 내려찍기.");
 
 	/* Skill */
@@ -46,6 +47,8 @@ namespace JYGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_Hit,         "Event.Skill.Hit",         "스킬 타격 시점.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_DiveStart,   "Event.Skill.DiveStart",   "공중 내려찍기 하강 시작.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_SlamPose,    "Event.Skill.SlamPose",    "내려찍기 칼이 땅을 치는 순간 — 착지에 맞춰 재생 속도를 정하는 기준 시각.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_TimeStop_Start, "Event.Skill.TimeStop.Start", "발도 돌진 끝 — 적 시간이 거의 멈춤.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_TimeStop_End,   "Event.Skill.TimeStop.End",   "칼 넣는 순간 — 적 시간이 돌아옴 (일제히 베임).");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Interact,          "Event.Interact",          "E키 상호작용 — 대상 액터를 실어 상호작용 GA를 발동.");
 
 	/* State */

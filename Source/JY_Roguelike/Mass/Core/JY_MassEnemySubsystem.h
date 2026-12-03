@@ -95,6 +95,11 @@ public:
 	/* 적 1마리가 받을 최종 피해·걸 상태이상(번호, 없으면 INDEX_NONE)과 그 수치·날리는 힘을 쌓는다 — 다음 Mass 처리 때 피해 Processor가 반영 */
 	void AddPendingHit(FMassEntityHandle Entity, float Damage, int32 StatusIndex, float StatusMagnitude, const FVector& KnockbackForce);
 
+	/* [Server] [OwnClient] 적 시간 배율 (1 = 보통, 발도 시간 멈춤 0.1) — 서버는 이동, 클라는 모션 재생 속도 */
+	void SetEnemyTimeScale(float TimeScale);
+
+	float GetEnemyTimeScale() const { return EnemyTimeScale; }
+
 	/* 쌓인 것을 통째로 넘기고 비운다 */
 	TMap<FMassEntityHandle, FJY_PendingMassHit> ConsumePendingHits();
 
@@ -116,6 +121,15 @@ private:
 
 	/* 복제 데이터의 표시 값을 클라 엔티티에 넣고, 위치·방향은 보간 구간으로 적는다 — 구간 길이는 MaxInterpSeconds를 넘지 않고, bSnapToTarget이면 받은 자리에 바로 놓는다 */
 	void ApplyEnemyState(FMassEntityHandle Entity, const FJY_EnemyState& EnemyState, const FVector& RoomOrigin, float ServerSeconds, float MaxInterpSeconds, bool bSnapToTarget);
+
+	/* [OwnClient] 이 상태 비트의 적 모션 재생 속도 — 전체 시간 배율 × 상태 배율(얼음 = 0) */
+	float ComputeEnemyAnimPlayRate(uint8 StatusFlags) const;
+
+	/* [OwnClient] 클라 적 전부의 모션 재생 속도를 다시 정한다 — 재생 위치는 그대로 */
+	void SetAllEnemyAnimPlayRate();
+
+	/* [OwnClient] 클라 적 1마리의 모션 재생 속도 — 재생 위치는 그대로 */
+	void SetEnemyAnimPlayRate(FMassEntityHandle Entity, float PlayRate);
 
 	/* 클라 적 1마리가 지금 틀고 있는 칸의 모션을 AnimData대로 처음부터 다시 튼다 */
 	void RestartEnemyAnimation(FMassEntityHandle Entity, const FAnimSequenceTrackAutoPlayData& AnimData);
@@ -143,6 +157,9 @@ private:
 
 	/* 적별로 이번 프레임에 받은 피해 합과 걸 상태이상 — 공격(CombatQuery::ApplyHit)이 쌓고 UJY_MassDamageProcessor가 비운다 */
 	TMap<FMassEntityHandle, FJY_PendingMassHit> PendingHitsBuffer;
+
+	/* 서버·클라 — 적 시간 배율 (SetEnemyTimeScale) */
+	float EnemyTimeScale = 1.0f;
 
 	/* 서버·클라 — ReplicationID로 내 엔티티 찾기 */
 

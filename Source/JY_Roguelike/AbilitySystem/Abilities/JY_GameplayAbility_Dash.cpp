@@ -19,6 +19,11 @@ UJY_GameplayAbility_Dash::UJY_GameplayAbility_Dash(const FObjectInitializer& Obj
 
 	/* 대시는 공격을 끊는다 (하데스식) */
 	CancelAbilitiesWithTag.AddTag(JYGameplayTags::Ability_Type_Attack);
+
+	/* 스킬이 이 태그로 대시를 막는다 — 막기는 상대 어빌리티의 AssetTags로 판정 (GameplayAbility.cpp:432) */
+	FGameplayTagContainer DashTags = GetAssetTags();
+	DashTags.AddTag(JYGameplayTags::Ability_Type_Dash);
+	SetAssetTags(DashTags);
 }
 
 // [Server] [OwnClient]

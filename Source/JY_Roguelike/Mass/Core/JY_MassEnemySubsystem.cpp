@@ -3,6 +3,7 @@
 #include "Mass/Core/JY_EnemyDefinition.h"
 #include "Combat/JY_CombatQuerySubsystem.h"
 #include "Combat/JY_CombatTypes.h"
+#include "Combat/JY_StatusEffectData.h"
 #include "MassCommonFragments.h"
 #include "MassNavigationSubsystem.h"
 #include "MassExecutionContext.h"
@@ -612,6 +613,7 @@ void UJY_MassEnemySubsystem::ApplyEnemyState(FMassEntityHandle Entity, const FJY
 	Visual.State = EnemyState.State;
 	Visual.HealthPct = EnemyState.HealthPct;
 	Visual.ShieldPct = EnemyState.ShieldPct;
+	const bool bStatusChanged = Visual.StatusFlags != EnemyState.StatusFlags;
 	Visual.StatusFlags = EnemyState.StatusFlags;
 
 	/* 엔진은 모션 목록의 번호로만 모션을 고른다 (AnimSequenceTransformProviderData.h:108) */
@@ -622,10 +624,16 @@ void UJY_MassEnemySubsystem::ApplyEnemyState(FMassEntityHandle Entity, const FJY
 		Animation->AnimData.SequenceIndex = static_cast<int32>(AnimSlot);
 		Animation->AnimData.LoopMode = JY_MassEnemy::GetAnimLoopMode(AnimSlot, EnemyState.bAirborne);
 		Animation->AnimData.BlendTime = 0.2f;
+		Animation->AnimData.PlayRate = ComputeEnemyAnimPlayRate(EnemyState.StatusFlags);
 
 		if (bHitAgain == true)
 		{
 			RestartEnemyAnimation(Entity, Animation->AnimData);
+		}
+		else if (bStatusChanged == true)
+		{
+			/* 얼음처럼 모션 속도를 바꾸는 상태가 걸리거나 풀림 — 지금 자세에서 속도만 바꾼다 */
+			SetEnemyAnimPlayRate(Entity, Animation->AnimData.PlayRate);
 		}
 	}
 }
@@ -663,6 +671,73 @@ void UJY_MassEnemySubsystem::RestartEnemyAnimation(FMassEntityHandle Entity, con
 			continue;
 
 		MotionPlayer->SetAutoPlayData(*TrackIndex, BaseLayerIndex, AnimData);
+	}
+}
+
+// [Server] [OwnClient]
+/* 서버는 이동 시간에 곱하고(UJY_MassApplyMovementProcessor), 클라는 모션만 늦춘다 — 위치는 서버가 늦게 움직인 그대로 복제된다 */
+void UJY_MassEnemySubsystem::SetEnemyTimeScale(float TimeScale)
+{
+	EnemyTimeScale = TimeScale;
+
+	if (GetWorld()->GetNetMode() == NM_DedicatedServer)
+		return;
+
+	SetAllEnemyAnimPlayRate();
+}
+
+// [OwnClient]
+/* 전체 배율(발도 시간 멈춤) × 적마다 걸린 상태의 배율(얼음 = 0) */
+float UJY_MassEnemySubsystem::ComputeEnemyAnimPlayRate(uint8 StatusFlags) const
+{
+	const UJY_StatusEffectData* StatusEffectData = UJY_AssetManager::Get().GetStatusEffectData();
+	return EnemyTimeScale * StatusEffectData->ComputeMassTimeScale(StatusFlags);
+}
+
+// [OwnClient]
+void UJY_MassEnemySubsystem::SetAllEnemyAnimPlayRate()
+{
+	FMassEntityManager& EntityManager = GetEntityManager();
+	for (const TPair<int32, FMassEntityHandle>& ReplicatedEntity : EntityByReplicationID)
+	{
+		const FJY_EnemyVisualFragment* Visual = EntityManager.GetFragmentDataPtr<FJY_EnemyVisualFragment>(ReplicatedEntity.Value);
+		if (Visual == nullptr)
+			continue;
+
+		SetEnemyAnimPlayRate(ReplicatedEntity.Value, ComputeEnemyAnimPlayRate(Visual->StatusFlags));
+	}
+}
+
+/* 엔진 재생기의 재생 속도 바꾸기는 지금 재생 위치를 지킨다 (AnimSequenceTransformProviderData.h:400 SetPlayRate). 화면에 아직 안 그려진 적은 트랙이 없어 아무 일도 없다 */
+// [OwnClient]
+void UJY_MassEnemySubsystem::SetEnemyAnimPlayRate(FMassEntityHandle Entity, float PlayRate)
+{
+	const UWorld* World = GetWorld();
+	const UMassRepresentationSubsystem* RepresentationSubsystem = World->GetSubsystem<UMassRepresentationSubsystem>();
+	const UMassVisualizationComponent* VisualizationComponent = RepresentationSubsystem->GetVisualizationComponent();
+	if (VisualizationComponent == nullptr)
+		return;
+
+	/* Mass는 기본 레이어 하나만 쓴다 (MassVisualizationComponent.cpp:768) */
+	const int32 BaseLayerIndex = 0;
+
+	/* 번호가 끝나면 nullptr (MassSkinnedMeshRepresentationTypes.h:534) */
+	for (int32 SharedDataIndex = 0; ; ++SharedDataIndex)
+	{
+		const FMassInstancedSkinnedMeshComponentSharedData* SharedData = VisualizationComponent->GetSharedDataForDescriptionIndex(SharedDataIndex);
+		if (SharedData == nullptr)
+			return;
+
+		const int32* TrackIndex = SharedData->GetEntityToTrackMap().Find(Entity);
+		const UInstancedSkinnedMeshComponent* MeshComponent = SharedData->GetInstancedSkinnedMeshComponent();
+		if (TrackIndex == nullptr || MeshComponent == nullptr)
+			continue;
+
+		UAnimSequenceTransformProviderDataInstance* MotionPlayer = Cast<UAnimSequenceTransformProviderDataInstance>(MeshComponent->GetTransformProvider());
+		if (MotionPlayer == nullptr)
+			continue;
+
+		MotionPlayer->SetPlayRate(*TrackIndex, BaseLayerIndex, PlayRate);
 	}
 }
 

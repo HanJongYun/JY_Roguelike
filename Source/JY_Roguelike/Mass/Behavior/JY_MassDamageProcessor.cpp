@@ -16,8 +16,64 @@ namespace JY_MassDamage
 	/* 기간·틱 간격이 0인 상태이상은 Mass 적에게 걸지 않는다 — DA_JY_StatusEffectData 입력 실수를 드러낸다 */
 	bool IsUsableForMass(const FJY_StatusEffectEntry& StatusEffectEntry)
 	{
+		/* 게이지형(빙결)은 기간·틱 대신 게이지 칸을 쓴다 */
+		if (StatusEffectEntry.MassGaugePerHit > 0.0f)
+			return true;
+
 		const bool bHasMassValues = StatusEffectEntry.MassDurationSeconds > 0.0f && StatusEffectEntry.MassTickIntervalSeconds > 0.0f;
 		return ensureMsgf(bHasMassValues == true, TEXT("DA_JY_StatusEffectData의 %s에 Mass 기간·틱 간격이 없음"), *StatusEffectEntry.StatusTag.ToString());
+	}
+}
+
+namespace JY_MassDamage
+{
+	/*
+	 * 게이지 = 상태 칸 수치(Magnitude). 맞으면 차고 안 맞는 동안 줄어 0이 되면 풀린다 — 틱 피해는 없다.
+	 * 가득 차면 게이지를 끄고 MassFullGaugeStatusTag 상태(얼음)를 그 상태의 기간만큼 건다
+	 */
+	void UpdateGauge(const UJY_StatusEffectData& StatusEffectData, int32 StatusIndex, bool bApplied, double NowSeconds, float DeltaSeconds, FJY_EnemyStatusFragment& Status)
+	{
+		const FJY_StatusEffectEntry& StatusEffectEntry = StatusEffectData.StatusEffects[StatusIndex];
+		const uint8 StatusBit = static_cast<uint8>(1 << StatusIndex);
+		FJY_EnemyStatusSlot& Slot = Status.Slots[StatusIndex];
+
+		if (bApplied == true)
+		{
+			if ((Status.ActiveFlags & StatusBit) == 0)
+			{
+				Slot.Magnitude = 0.0f;
+				Status.ActiveFlags |= StatusBit;
+			}
+
+			Slot.Magnitude = FMath::Min(Slot.Magnitude + StatusEffectEntry.MassGaugePerHit, 1.0f);
+			if (Slot.Magnitude < 1.0f)
+				return;
+
+			Slot.Magnitude = 0.0f;
+			Status.ActiveFlags &= ~StatusBit;
+
+			const int32 FullStatusIndex = StatusEffectData.FindStatusEffectIndex(StatusEffectEntry.MassFullGaugeStatusTag);
+			if (FullStatusIndex == INDEX_NONE)
+				return;
+
+			const FJY_StatusEffectEntry& FullStatusEntry = StatusEffectData.StatusEffects[FullStatusIndex];
+			FJY_EnemyStatusSlot& FullSlot = Status.Slots[FullStatusIndex];
+			FullSlot.EndSeconds = NowSeconds + FullStatusEntry.MassDurationSeconds;
+			FullSlot.NextTickSeconds = NowSeconds;
+			FullSlot.Magnitude = 0.0f;
+			Status.ActiveFlags |= static_cast<uint8>(1 << FullStatusIndex);
+			return;
+		}
+
+		if ((Status.ActiveFlags & StatusBit) == 0)
+			return;
+
+		Slot.Magnitude -= StatusEffectEntry.MassGaugeDecayPerSecond * DeltaSeconds;
+		if (Slot.Magnitude <= 0.0f)
+		{
+			Slot.Magnitude = 0.0f;
+			Status.ActiveFlags &= ~StatusBit;
+		}
 	}
 }
 
@@ -59,7 +115,9 @@ void UJY_MassDamageProcessor::Execute(FMassEntityManager& EntityManager, FMassEx
 	const int32 StatusCount = FMath::Min(StatusEffects.Num(), JY_Mass::MaxStatusCount);
 	const double NowSeconds = World->GetTimeSeconds();
 
-	auto ApplyHitsAndStatusTicks = [MassEnemySubsystem, &PendingHits, &StatusEffects, StatusCount, NowSeconds](FMassExecutionContext& ChunkContext)
+	const float DeltaSeconds = Context.GetDeltaTimeSeconds();
+
+	auto ApplyHitsAndStatusTicks = [MassEnemySubsystem, &PendingHits, StatusEffectData, &StatusEffects, StatusCount, NowSeconds, DeltaSeconds](FMassExecutionContext& ChunkContext)
 	{
 		const TArrayView<FJY_EnemyHealthFragment> Healths = ChunkContext.GetMutableFragmentView<FJY_EnemyHealthFragment>();
 		const TArrayView<FJY_EnemyStatusFragment> Statuses = ChunkContext.GetMutableFragmentView<FJY_EnemyStatusFragment>();
@@ -112,6 +170,12 @@ void UJY_MassDamageProcessor::Execute(FMassEntityManager& EntityManager, FMassEx
 				const uint8 StatusBit = static_cast<uint8>(1 << StatusIndex);
 				const FJY_StatusEffectEntry& StatusEffectEntry = StatusEffects[StatusIndex];
 				FJY_EnemyStatusSlot& Slot = Status.Slots[StatusIndex];
+
+				if (StatusEffectEntry.MassGaugePerHit > 0.0f)
+				{
+					JY_MassDamage::UpdateGauge(*StatusEffectData, StatusIndex, (AppliedStatusFlags & StatusBit) != 0, NowSeconds, DeltaSeconds, Status);
+					continue;
+				}
 
 				if ((AppliedStatusFlags & StatusBit) != 0 && JY_MassDamage::IsUsableForMass(StatusEffectEntry) == true)
 				{

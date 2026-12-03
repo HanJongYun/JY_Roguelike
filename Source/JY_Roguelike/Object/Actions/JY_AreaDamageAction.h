@@ -67,6 +67,10 @@ private:
 	UPROPERTY(EditAnywhere, Category = "JY|AreaDamage|Status", Meta = (Categories = "Status.Effect"))
 	FGameplayTag StatusTag;
 
+	/* 위 상태이상 대신 이 물체를 놓은 스킬의 축복 상태이상을 건다 — 축복이 없으면 피해도 안 준다 (내려찍기 영역: 불이면 피해 + 화상, 기본이면 없음) */
+	UPROPERTY(EditAnywhere, Category = "JY|AreaDamage|Status")
+	bool bUseSourceStatus = false;
+
 	/* 중심 바깥으로 밀어내는 속도 (cm/s) — 0이면 안 밂 */
 	UPROPERTY(EditAnywhere, Category = "JY|AreaDamage|Knockback", Meta = (ClampMin = "0.0"))
 	float KnockbackSpeed = 0.0f;
@@ -82,6 +86,10 @@ private:
 	/* 중심 부품 기준 위치 (부품 배율 포함) */
 	UPROPERTY(EditAnywhere, Category = "JY|AreaDamage")
 	FVector CenterOffset = FVector::ZeroVector;
+
+	/* 발동시킨 쪽은 안 맞음 — 플레이어가 놓은 장판 (화염지대) */
+	UPROPERTY(EditAnywhere, Category = "JY|AreaDamage")
+	bool bExcludeInstigator = false;
 
 	/* 범위 안 부서지는 물체도 때림 (폭발) */
 	UPROPERTY(EditAnywhere, Category = "JY|AreaDamage")

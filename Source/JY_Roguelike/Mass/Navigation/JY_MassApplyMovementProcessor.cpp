@@ -1,6 +1,8 @@
 #include "Mass/Navigation/JY_MassApplyMovementProcessor.h"
 
 #include "Mass/Core/JY_MassEnemySubsystem.h"
+#include "Combat/JY_StatusEffectData.h"
+#include "System/JY_AssetManager.h"
 #include "Mass/JY_MassProcessorOrder.h"
 #include "Mass/JY_MassStateTreeWake.h"
 #include "Mass/JY_MassTypes.h"
@@ -92,6 +94,7 @@ void UJY_MassApplyMovementProcessor::ConfigureQueries(const TSharedRef<FMassEnti
 	EntityQuery.AddRequirement<FMassVelocityFragment>(EMassFragmentAccess::ReadWrite);
 	EntityQuery.AddRequirement<FMassDesiredMovementFragment>(EMassFragmentAccess::ReadOnly);
 	EntityQuery.AddRequirement<FJY_EnemyKnockbackFragment>(EMassFragmentAccess::ReadWrite);
+	EntityQuery.AddRequirement<FJY_EnemyStatusFragment>(EMassFragmentAccess::ReadOnly);
 	EntityQuery.AddSubsystemRequirement<UJY_MassEnemySubsystem>(EMassFragmentAccess::ReadOnly);
 	EntityQuery.AddSubsystemRequirement<UMassSignalSubsystem>(EMassFragmentAccess::ReadWrite);
 
@@ -104,13 +107,22 @@ void UJY_MassApplyMovementProcessor::ConfigureQueries(const TSharedRef<FMassEnti
 void UJY_MassApplyMovementProcessor::Execute(FMassEntityManager& EntityManager, FMassExecutionContext& Context) //override
 {
 	/* 첫 프레임처럼 시간이 크게 튈 때 멀리 튀어 나가지 않게 — 엔진 이동과 같은 상한 (MassMovementProcessors.cpp:99) */
-	const float DeltaSeconds = FMath::Min(0.1f, Context.GetDeltaTimeSeconds());
-	if (DeltaSeconds <= 0.0f)
+	const float FrameSeconds = FMath::Min(0.1f, Context.GetDeltaTimeSeconds());
+	if (FrameSeconds <= 0.0f)
 		return;
 
-	auto MoveOnNavMesh = [DeltaSeconds](FMassExecutionContext& ChunkContext)
+	/* 빙결 느려짐 표 — 데이터 에셋은 읽기만 해서 작업 스레드에서 읽어도 된다 */
+	const UJY_StatusEffectData* StatusEffectData = UJY_AssetManager::Get().GetStatusEffectData();
+
+	auto MoveOnNavMesh = [FrameSeconds, StatusEffectData](FMassExecutionContext& ChunkContext)
 	{
 		const UJY_MassEnemySubsystem& MassEnemySubsystem = ChunkContext.GetSubsystemChecked<UJY_MassEnemySubsystem>();
+
+		/* 발도 시간 멈춤 — 적만 느리게 (전체 시간을 늦추면 플레이어 동작·타이머까지 느려진다) */
+		const float DeltaSeconds = FrameSeconds * MassEnemySubsystem.GetEnemyTimeScale();
+		if (DeltaSeconds <= 0.0f)
+			return;
+
 		const ARecastNavMesh* NavMesh = MassEnemySubsystem.GetNavMesh();
 		if (NavMesh == nullptr)
 			return;
@@ -120,6 +132,7 @@ void UJY_MassApplyMovementProcessor::Execute(FMassEntityManager& EntityManager, 
 		const TArrayView<FMassVelocityFragment> Velocities = ChunkContext.GetMutableFragmentView<FMassVelocityFragment>();
 		const TConstArrayView<FMassDesiredMovementFragment> DesiredMovements = ChunkContext.GetFragmentView<FMassDesiredMovementFragment>();
 		const TArrayView<FJY_EnemyKnockbackFragment> Knockbacks = ChunkContext.GetMutableFragmentView<FJY_EnemyKnockbackFragment>();
+		const TConstArrayView<FJY_EnemyStatusFragment> Statuses = ChunkContext.GetFragmentView<FJY_EnemyStatusFragment>();
 		const float GravityZ = MassEnemySubsystem.GetGravityZ();
 
 		/* 밀림이 끝나 멈춘 적 — 다음에 쫓을지 설지는 적마다의 StateTree가 정한다 */
@@ -144,7 +157,8 @@ void UJY_MassApplyMovementProcessor::Execute(FMassEntityManager& EntityManager, 
 			}
 
 			/* 안 움직이는 적(등장 예고 중·서 있는 적)은 NavMesh 검색을 건너뛴다 — 출발점과 도착점이 같아 결과가 같다 */
-			const FVector& DesiredVelocity = DesiredMovements[EntityIt].DesiredVelocity;
+			const float SpeedScale = StatusEffectData->ComputeMassSpeedScale(Statuses[EntityIt]);
+			const FVector DesiredVelocity = DesiredMovements[EntityIt].DesiredVelocity * SpeedScale;
 			if (DesiredVelocity.IsNearlyZero() == true)
 			{
 				Velocities[EntityIt].Value = FVector::ZeroVector;

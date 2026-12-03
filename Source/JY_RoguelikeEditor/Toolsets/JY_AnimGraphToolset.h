@@ -121,6 +121,16 @@ public:
 	static void SetPropertyAsText(UObject* Object, FName PropertyName, const FString& ValueText);
 
 	/**
+	 * 인스턴스 하위 오브젝트 배열(물체 Action 목록 등) 끝에 새 인스턴스를 넣는다 (디테일 패널 배열 + 버튼 후 클래스 고르기와 같음). 값은 반환된 오브젝트에 SetPropertyAsText로.
+	 * @param Object 대상 오브젝트 (블루프린트면 CDO)
+	 * @param PropertyName 배열 속성 이름 (예: ActiveActions)
+	 * @param InstanceClass 만들 클래스 (배열 원소 타입의 하위 클래스)
+	 * @return 만든 인스턴스
+	 */
+	UFUNCTION(meta = (AICallable), Category = "JY|Editor")
+	static UObject* AddInstancedArrayElement(UObject* Object, FName PropertyName, UClass* InstanceClass);
+
+	/**
 	 * 구조체·배열 안쪽 값 하나만 디테일 패널에서 바꾼 것처럼 넣는다 (나머지 칸은 그대로. 편집 이벤트·후처리 포함).
 	 * @param Object 대상 오브젝트
 	 * @param PropertyPath 속성 경로 (예: LODInfo[0].BuildSettings.bOptimizeForInstancing)
@@ -161,11 +171,11 @@ public:
 	static TArray<FString> SampleCurve(UAnimSequence* Sequence, FName CurveName, int32 SampleCount);
 
 	/**
-	 * 본의 로컬 위치를 일정 간격으로 읽는다 (점프 도약 시점 확인 등).
+	 * 본의 로컬 위치·회전(부모 본 기준)을 일정 간격으로 읽는다 (점프 도약 시점·손에 든 무기 자리 확인 등).
 	 * @param Sequence 대상 애니
 	 * @param BoneName 본 이름 (예: pelvis, root)
 	 * @param SampleCount 샘플 수 (처음·끝 포함)
-	 * @return "시간 X Y Z" 문자열 목록
+	 * @return "시간 X Y Z Pitch Yaw Roll" 문자열 목록
 	 */
 	UFUNCTION(meta = (AICallable), Category = "JY|Animation")
 	static TArray<FString> SampleBoneLocation(UAnimSequence* Sequence, FName BoneName, int32 SampleCount);

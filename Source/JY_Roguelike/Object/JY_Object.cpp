@@ -32,6 +32,15 @@ void AJY_Object::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(AJY_Object, ObjectState);
 	DOREPLIFETIME(AJY_Object, StateServerSeconds);
 	DOREPLIFETIME(AJY_Object, ActivationImpulse);
+	DOREPLIFETIME(AJY_Object, ElementTag);
+}
+
+// [Server]
+/* 발동과 같은 프레임에 정하면 첫 복제에 상태와 함께 실려, 클라는 상태 Action을 실행할 때 이미 속성을 안다 */
+void AJY_Object::SetSourceBlessing(const FGameplayTag& InElementTag, const FGameplayTag& InStatusTag)
+{
+	ElementTag = InElementTag;
+	SourceStatusTag = InStatusTag;
 }
 
 /* 클라가 BeginPlay 전에 다른 상태를 받았으면(스폰 액터) 그 상태까지 결과만 맞춘다 */
@@ -140,6 +149,12 @@ void AJY_Object::SetState(EJY_ObjectState NewState)
 	/* Action이 이 물체를 다시 발동시켰으면(연쇄) 이미 다음 상태 — 시간 처리는 그쪽 SetState가 했다 */
 	if (ObjectState != NewState)
 		return;
+
+	/* 서버가 지우면 클라 복제본도 지워진다 */
+	if (NewState == EJY_ObjectState::InActive && bTriggerOnce == true && bDestroyWhenFinished == true)
+	{
+		SetLifeSpan(DestroyDelaySeconds);
+	}
 
 	const float Seconds = GetStateSeconds(NewState);
 	if (Seconds < 0.0f)

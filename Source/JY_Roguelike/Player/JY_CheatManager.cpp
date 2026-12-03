@@ -1,6 +1,7 @@
 #include "Player/JY_CheatManager.h"
 #include "Player/JY_PlayerState.h"
 #include "AbilitySystem/JY_AbilitySystemComponent.h"
+#include "Blessing/JY_BlessingChoiceSubsystem.h"
 #include "Blessing/JY_OwnedBlessingComponent.h"
 #include "Combat/JY_CombatQuerySubsystem.h"
 #include "Interfaces/JY_HitReactable.h"
@@ -125,6 +126,19 @@ void UJY_CheatManager::JYGiveDuo(const FString& DuoName)
 		return;
 
 	OwnedBlessingComponent->AddDuoBlessing(DuoTag);
+}
+
+// [Server]
+void UJY_CheatManager::JYOfferBlessing(const FString& ElementName)
+{
+	const FString ElementTagName = TEXT("Element.") + ElementName;
+	const FGameplayTag ElementTag = FGameplayTag::RequestGameplayTag(FName(*ElementTagName), false);
+	if (ensureMsgf(ElementTag.IsValid() == true, TEXT("JYOfferBlessing: 없는 태그 %s"), *ElementTagName) == false)
+		return;
+
+	AJY_PlayerController* PlayerController = Cast<AJY_PlayerController>(GetOuterAPlayerController());
+	UJY_BlessingChoiceSubsystem* BlessingChoice = GetWorld()->GetSubsystem<UJY_BlessingChoiceSubsystem>();
+	BlessingChoice->OfferBlessings(PlayerController, ElementTag);
 }
 
 /* 콘솔에 직접 친 것과 같은 길로 넣는다 — 서버 치트는 엔진이 서버로 보내고(CheatManager.cpp:125) 클라 치트는 여기서 바로 실행된다 */

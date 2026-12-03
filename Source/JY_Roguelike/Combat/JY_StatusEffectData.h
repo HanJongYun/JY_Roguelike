@@ -44,6 +44,10 @@ struct FJY_StatusEffectEntry
 	UPROPERTY(EditDefaultsOnly, Meta = (Categories = "Status.Effect"))
 	FGameplayTag StatusTag;
 
+	/* 축복 카드에 붙는 수치 줄 — {0} 기간(초), {1} 틱 간격(초), {2} 한 틱 피해. Mass 적 기준 (예: 화상 {0}초 ({1}초마다 피해 {2})) */
+	UPROPERTY(EditDefaultsOnly, Category = "Display")
+	FText CardFormat;
+
 	/* ASC 대상에 거는 기간형 GE (GE_JY_Burn 등) */
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UGameplayEffect> EffectClass;

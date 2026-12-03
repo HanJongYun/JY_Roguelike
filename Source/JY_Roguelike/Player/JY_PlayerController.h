@@ -5,6 +5,7 @@
 #include "GameplayTagContainer.h"
 #include "UI/JY_UITypes.h"
 #include "UI/JY_LoadingProcessInterface.h"
+#include "Blessing/JY_BlessingChoiceTypes.h"
 #include "JY_PlayerController.generated.h"
 
 class UInputMappingContext;
@@ -42,9 +43,17 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_SetUIPaused(bool bPaused);
 
+	/* 축복 3택1에서 고른 카드 번호 — 어떤 축복인지는 서버가 뽑아 둔 카드에서 꺼낸다 */
+	UFUNCTION(Server, Reliable)
+	void Server_ChooseBlessing(int32 OptionIndex);
+
 	/* 서버가 정한 일회성 알림(배너·토스트)을 내 화면에 띄움 */
 	UFUNCTION(Client, Reliable)
 	void Client_ShowNotification(EJY_NotificationType Type, const FText& Message);
+
+	/* 서버가 뽑은 축복 카드를 내 화면에 3택1로 띄움 */
+	UFUNCTION(Client, Reliable)
+	void Client_ShowBlessingChoice(const TArray<FJY_BlessingChoiceOption>& Options);
 
 	/* [임시코드] 서버 플로우 필드를 내 화면에 선으로 그림 (JYShowFlowField) — 2장 B 끝나면 삭제 */
 	UFUNCTION(Client, Reliable)

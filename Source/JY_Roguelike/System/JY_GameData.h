@@ -52,6 +52,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSoftClassPtr<UJY_ScreenWidget> TitleScreenClass;
 
+	/* 축복 3택1 화면 (WBP_JY_BlessingChoice) — 서버가 카드를 보내면 GameMenu 층에 올림 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftClassPtr<UJY_ScreenWidget> BlessingChoiceScreenClass;
+
 	/* 로비 맵 (Lvl_JY_Hub_MD) — 타이틀에서 시작하면 이동 */
 	UPROPERTY(EditDefaultsOnly, Category = "Map")
 	TSoftObjectPtr<UWorld> HubMap;

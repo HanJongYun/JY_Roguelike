@@ -34,6 +34,10 @@ public:
 	UFUNCTION(Exec, BlueprintAuthorityOnly)
 	void JYGiveDuo(const FString& DuoName);
 
+	/* 축복 3택1 띄우기 — 계열 태그의 끝 이름 (예: JYOfferBlessing Fire). 그 계열 카드를 뽑아 내 화면에 띄운다 */
+	UFUNCTION(Exec, BlueprintAuthorityOnly)
+	void JYOfferBlessing(const FString& ElementName);
+
 	/* 치트 묶음 실행 — DA_JY_CheatSetData에 적힌 명령을 차례로 (예: JYCheatSet Blessing). 내 쪽에서 실행해 서버·클라 치트를 다 넣을 수 있다 */
 	UFUNCTION(Exec)
 	void JYCheatSet(FName SetName);

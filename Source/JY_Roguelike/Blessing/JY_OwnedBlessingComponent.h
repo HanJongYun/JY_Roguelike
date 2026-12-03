@@ -63,6 +63,11 @@ public:
 	/* [Server] 이 행동에 붙은 축복의 피해 증가 (만분율) */
 	int32 GetActionIncreaseRate(const FGameplayTag& ActionTag) const;
 
+	/* 가진 축복 목록 읽기 — 3택1 카드를 뽑을 때 레벨·교체·Duo 조건을 본다 */
+	const TArray<FJY_OwnedBlessing>& GetOwnedBlessings() const { return OwnedBlessings; }
+	const TArray<FJY_OwnedPassiveBlessing>& GetOwnedPassiveBlessings() const { return OwnedPassiveBlessings; }
+	const FGameplayTagContainer& GetOwnedDuoTags() const { return OwnedDuoTags; }
+
 	/* [Server] 이 계열 패시브의 피해 증가 (만분율) — 타격과 상태이상 틱에 같이 쓴다 */
 	int32 GetElementIncreaseRate(const FGameplayTag& ElementTag) const;
 

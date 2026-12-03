@@ -54,6 +54,6 @@ private:
 	/* 지금 초점인 대상 (E를 누르면 쓰일 대상) */
 	TWeakObjectPtr<UPrimitiveComponent> FocusTarget;
 
-	/* 안내를 띄운 화면 관리자 */
-	TWeakObjectPtr<UJY_UIManagerSubsystem> PromptUIManager;
+	/* 안내를 띄운 UI 관리자 — 안내가 떠 있는 동안만 값이 있다 */
+	TWeakObjectPtr<UJY_UIManagerSubsystem> UIManagerSubsystem;
 };

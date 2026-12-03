@@ -75,7 +75,7 @@ void UJY_InteractionComponent::RefreshFocus()
 	UJY_UIManagerSubsystem* UIManager = GetUIManager();
 	if (UIManager == nullptr)
 	{
-		UIManager = PromptUIManager.Get();
+		UIManager = UIManagerSubsystem.Get();
 	}
 
 	const IJY_InteractableTarget* Target = Cast<IJY_InteractableTarget>(NewFocus);
@@ -90,7 +90,7 @@ void UJY_InteractionComponent::SetPromptName(UJY_UIManagerSubsystem* UIManager, 
 		return;
 
 	UIManager->GetOrCreateViewModel<UJY_InteractionViewModel>()->SetFocusedName(Name);
-	PromptUIManager = Name.IsEmpty() == false ? UIManager : nullptr;
+	UIManagerSubsystem = Name.IsEmpty() == false ? UIManager : nullptr;
 }
 
 /* 서버에서 나감 판정이 와도 여기서 nullptr — 데디 서버엔 로컬 플레이어가 없다 (LocalPlayer.h:377) */

@@ -7,7 +7,7 @@
 
 struct FJY_BlessingEntry;
 
-/* 가진 행동 축복 1개 — 수치는 DA_JY_BlessingData에서 계열·행동으로 찾는다 */
+/* 가진 행동 축복 1개 — 수치는 DA_JY_BlessingData의 Blessings에서 계열·행동으로 찾는다 */
 USTRUCT()
 struct FJY_OwnedBlessing
 {
@@ -24,7 +24,7 @@ struct FJY_OwnedBlessing
 	int32 Level = 1;
 };
 
-/* 가진 패시브 축복 1개 — 수치는 DA_JY_PassiveBlessingData에서 계열로 찾는다 */
+/* 가진 패시브 축복 1개 — 수치는 DA_JY_BlessingData의 Passives에서 계열로 찾는다 */
 USTRUCT()
 struct FJY_OwnedPassiveBlessing
 {
@@ -90,7 +90,7 @@ private:
 	UPROPERTY()
 	TArray<FJY_OwnedPassiveBlessing> OwnedPassiveBlessings;
 
-	/* Duo 축복 — 수치는 DA_JY_DuoBlessingData에서 태그로 찾는다 */
+	/* Duo 축복 — 수치는 DA_JY_BlessingData의 Duos에서 태그로 찾는다 */
 	UPROPERTY()
 	FGameplayTagContainer OwnedDuoTags;
 };

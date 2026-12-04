@@ -1,7 +1,6 @@
 #include "UI/Screens/JY_SkillSlotWidget.h"
 #include "UI/ViewModels/JY_SkillSlotViewModel.h"
 #include "View/MVVMView.h"
-#include "Animation/WidgetAnimation.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -25,6 +24,9 @@ void UJY_SkillSlotWidget::SetSlot(UJY_SkillSlotViewModel* InSlotViewModel)
 	bCooldownVisible = true;
 	SetCooldownVisible(false);
 
+	ReadyFlashEndTime = 0.0;
+	ReadyFlashImage->SetVisibility(ESlateVisibility::Collapsed);
+
 	/* WBP에 ViewModel이 없으면(설정 실수) 바인딩이 안 걸려 키 글자·색이 기본값 그대로 보인다 */
 	UMVVMView* View = GetExtension<UMVVMView>();
 	if (ensureMsgf(View != nullptr, TEXT("%s: WBP에 ViewModel \"SkillSlot\"(Manual)가 없음"), *GetClass()->GetName()) == false)
@@ -41,14 +43,15 @@ void UJY_SkillSlotWidget::UpdateCooldown(double WorldTime)
 	const float Duration = SlotViewModel->GetCooldownDuration();
 	if (Remaining <= 0.0 || Duration <= 0.0f)
 	{
-		if (bCooldownVisible == false)
-			return;
-
-		SetCooldownVisible(false);
-		if (ReadyAnimation != nullptr)
+		/* 덮개가 보이다가 꺼지는 순간 = 쿨타임이 방금 끝남 */
+		if (bCooldownVisible == true)
 		{
-			PlayAnimation(ReadyAnimation);
+			SetCooldownVisible(false);
+			ReadyFlashEndTime = WorldTime + ReadyFlashSeconds;
+			ReadyFlashImage->SetVisibility(ESlateVisibility::HitTestInvisible);
 		}
+
+		UpdateReadyFlash(WorldTime);
 		return;
 	}
 
@@ -98,4 +101,23 @@ void UJY_SkillSlotWidget::SetCooldownVisible(bool bVisible)
 	const ESlateVisibility CooldownVisibility = bVisible == true ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
 	CooldownImage->SetVisibility(CooldownVisibility);
 	CooldownText->SetVisibility(CooldownVisibility);
+}
+
+/* 버튼 클릭 번쩍임(UJY_ButtonBase)처럼 코드로 흐리게 한다 — 스킬 바가 이미 매 프레임 부르므로 따로 타이머를 두지 않는다 */
+// [OwnClient]
+void UJY_SkillSlotWidget::UpdateReadyFlash(double WorldTime)
+{
+	if (ReadyFlashEndTime <= 0.0)
+		return;
+
+	const double Remaining = ReadyFlashEndTime - WorldTime;
+	if (Remaining <= 0.0)
+	{
+		ReadyFlashEndTime = 0.0;
+		ReadyFlashImage->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+
+	const float RemainingRatio = static_cast<float>(Remaining) / ReadyFlashSeconds;
+	ReadyFlashImage->SetRenderOpacity(ReadyFlashOpacity * RemainingRatio);
 }

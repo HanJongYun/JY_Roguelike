@@ -6,7 +6,6 @@
 
 class UImage;
 class UTextBlock;
-class UWidgetAnimation;
 class UJY_SkillSlotViewModel;
 
 /* HUD 스킬 칸 하나 — 아이콘·키·쿨타임 덮개·남은 시간·준비 완료 반짝임 */
@@ -28,6 +27,9 @@ private:
 
 	void SetCooldownVisible(bool bVisible);
 
+	/* 반짝임을 지금 시각에 맞춰 흐리게 하고, 다 되면 끈다 */
+	void UpdateReadyFlash(double WorldTime);
+
 protected:
 	/* WBP_JY_SkillSlot 안의 같은 이름 위젯과 연결 (BindWidget) */
 
@@ -43,9 +45,9 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> CooldownText;
 
-	/* 쿨타임이 끝날 때 한 번 재생 (없으면 건너뜀) */
-	UPROPERTY(Transient, meta = (BindWidgetAnimOptional))
-	TObjectPtr<UWidgetAnimation> ReadyAnimation;
+	/* 쿨타임이 끝날 때 잠깐 켜졌다 흐려지는 밝은 덮개 */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UImage> ReadyFlashImage;
 
 private:
 	/* 설정값 — WBP_JY_SkillSlot의 Class Defaults에서 수정 */
@@ -54,11 +56,22 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
 	FName CooldownProgressParameterName = TEXT("Progress");
 
+	/* 준비 완료 반짝임이 사라지기까지 걸리는 시간(초) */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
+	float ReadyFlashSeconds = 0.35f;
+
+	/* 반짝임이 켜지는 순간의 불투명도 */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
+	float ReadyFlashOpacity = 0.8f;
+
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UJY_SkillSlotViewModel> SlotViewModel;
 
 	bool bCooldownVisible = false;
+
+	/* 반짝임이 끝나는 시각(월드 시간). 0 = 반짝이는 중 아님 */
+	double ReadyFlashEndTime = 0.0;
 
 	/* 마지막으로 글자를 만든 남은 시간 (0.1초 단위, -1 = 아직 없음) */
 	int32 DisplayedTenths = INDEX_NONE;

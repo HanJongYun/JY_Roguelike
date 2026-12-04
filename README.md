@@ -279,6 +279,7 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 | 스킬 | 기본 | 불 축복 |
 |:---:|:---:|:---:|
 | **기본 공격** | ![기본 공격](Docs/Gifs/skill_basic_attack.gif)<br>콤보 공격 | ![기본 공격 불](Docs/Gifs/skill_basic_attack_fire.gif)<br>맞은 적에게 화상 (4초) |
+| **강베기** | ![강베기](Docs/Gifs/skill_heavy_slash.gif)<br>앞쪽을 크게 베어 적을 멀리 밀어냄 | ![강베기 불](Docs/Gifs/skill_heavy_slash_fire.gif)<br>벤 범위에 불꽃이 터짐 |
 | **내려찍기** | ![내려찍기](Docs/Gifs/skill_plunge.gif)<br>착지 순간 원형 충격<br>그 자리에 버프 링 7초 — 링 안에서는 공격 속도 +30% · 공격력 +20% | ![내려찍기 불](Docs/Gifs/skill_plunge_fire.gif)<br>버프 링 + 화염 지대 7초 |
 | **발도** | ![발도](Docs/Gifs/skill_iai_dash.gif)<br>돌진하며 지나간 적을 표시해 두었다가, 칼을 넣는 순간 차례로 벰 | ![발도 불](Docs/Gifs/skill_iai_dash_fire.gif)<br>벤 자리마다 불 폭발 |
 | **화살비** | ![화살비](Docs/Gifs/skill_arrow_rain.gif)<br>바닥 원으로 조준한 뒤, 원 안에 화살이 무작위로 떨어짐 | ![화살비 불](Docs/Gifs/skill_arrow_rain_fire.gif)<br>떨어진 자리마다 불 폭발 |

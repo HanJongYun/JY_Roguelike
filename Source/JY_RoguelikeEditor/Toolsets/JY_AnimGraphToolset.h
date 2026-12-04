@@ -305,6 +305,15 @@ public:
 	static int32 RemoveMontageNotifies(UAnimMontage* Montage, FName NotifyName);
 
 	/**
+	 * 몽타주에서 노티파이 하나를 순번으로 지운다 (이름·클래스가 같은 노티파이 중 하나만 바꿀 때).
+	 * @param Montage 대상 몽타주
+	 * @param NotifyIndex ListAnimNotifies 결과의 순번 (0부터, 섹션·세그먼트 줄 제외)
+	 * @return 지웠으면 true
+	 */
+	UFUNCTION(meta = (AICallable), Category = "JY|Animation")
+	static bool RemoveMontageNotifyAt(UAnimMontage* Montage, int32 NotifyIndex);
+
+	/**
 	 * 몽타주가 쓰는 애니를 다른 애니로 바꿔 끼운다 (섹션·노티파이 유지).
 	 * @param Montage 대상 몽타주
 	 * @param FromAnimations 지금 쓰는 애니

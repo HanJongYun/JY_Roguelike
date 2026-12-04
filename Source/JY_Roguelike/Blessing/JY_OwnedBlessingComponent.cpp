@@ -134,24 +134,27 @@ const FJY_BlessingEntry* UJY_OwnedBlessingComponent::FindActionBlessing(const FG
 
 // [OwnClient]
 /* 휘두르기 노티파이와 축복 이펙트 큐가 같이 쓴다. 몽타주 편집기 미리보기처럼 축복 컴포넌트가 없으면 nullptr */
-UNiagaraSystem* UJY_OwnedBlessingComponent::FindActionEffect(const AActor* OwnerActor, const FGameplayTag& ActionTag, const FGameplayTag& EffectSlotTag)
+/* 축복 줄에 자리만 있고 값이 비면 "이 자리 끔" — 기본 이펙트(무속성 색)가 속성 이펙트와 섞여 나오지 않게 */
+bool UJY_OwnedBlessingComponent::FindActionEffect(const AActor* OwnerActor, const FGameplayTag& ActionTag, const FGameplayTag& EffectSlotTag, UNiagaraSystem*& OutEffect)
 {
+	OutEffect = nullptr;
 	if (OwnerActor == nullptr)
-		return nullptr;
+		return false;
 
 	const UJY_OwnedBlessingComponent* OwnedBlessingComponent = OwnerActor->FindComponentByClass<UJY_OwnedBlessingComponent>();
 	if (OwnedBlessingComponent == nullptr)
-		return nullptr;
+		return false;
 
 	const FJY_BlessingEntry* ActionBlessing = OwnedBlessingComponent->FindActionBlessing(ActionTag);
 	if (ActionBlessing == nullptr)
-		return nullptr;
+		return false;
 
 	const TObjectPtr<UNiagaraSystem>* BlessingEffect = ActionBlessing->SwingEffects.Find(EffectSlotTag);
 	if (BlessingEffect == nullptr)
-		return nullptr;
+		return false;
 
-	return BlessingEffect->Get();
+	OutEffect = BlessingEffect->Get();
+	return true;
 }
 
 // [Server]

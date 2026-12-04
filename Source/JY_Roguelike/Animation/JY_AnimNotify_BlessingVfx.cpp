@@ -71,8 +71,8 @@ bool UJY_AnimNotify_BlessingVfx::IsMontageBlendingOut(const USkeletalMeshCompone
 UNiagaraSystem* UJY_AnimNotify_BlessingVfx::FindEffect(const USkeletalMeshComponent* MeshComp) const
 {
 	const AActor* OwnerActor = MeshComp->GetOwner();
-	UNiagaraSystem* BlessingEffect = UJY_OwnedBlessingComponent::FindActionEffect(OwnerActor, ActionTag, EffectSlotTag);
-	if (BlessingEffect == nullptr)
+	UNiagaraSystem* BlessingEffect = nullptr;
+	if (UJY_OwnedBlessingComponent::FindActionEffect(OwnerActor, ActionTag, EffectSlotTag, OUT BlessingEffect) == false)
 		return DefaultEffect;
 
 	return BlessingEffect;

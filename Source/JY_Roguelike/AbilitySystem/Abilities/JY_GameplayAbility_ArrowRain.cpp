@@ -5,9 +5,12 @@
 #include "Skill/JY_SkillData.h"
 #include "System/JY_GameplayTags.h"
 #include "Abilities/Tasks/AbilityTask_WaitTargetData.h"
+#include "Animation/AnimInstance.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/PlayerController.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
@@ -123,6 +126,11 @@ void UJY_GameplayAbility_ArrowRain::OnTargetConfirmed(const FGameplayAbilityTarg
 	if (CurrentActorInfo->IsLocallyControlled() == true)
 	{
 		ActiveRainLook = &FindRainLook();
+
+		/* 활을 놓는 순간은 발사 섹션 몽타주 노티파이가 알린다 (AnimNotify_PlayMontageNotify.cpp BranchingPointNotify) */
+		UAnimInstance* AnimInstance = CurrentActorInfo->GetAnimInstance();
+		AnimInstance->OnPlayMontageNotifyBegin.AddUniqueDynamic(this, &ThisClass::OnMontageNotifyBegin);
+
 		RemainingArrowLaunches = HitCount;
 		/* 첫 지연이 음수면 반복 간격을 첫 지연으로 써서(TimerManager.cpp:691) 0에서 자른다 */
 		const float FirstLaunchDelay = FMath::Max(FirstHitDelay - ActiveRainLook->FallSeconds, 0.0f);
@@ -208,30 +216,68 @@ void UJY_GameplayAbility_ArrowRain::LaunchRainArrows()
 			continue;
 		}
 
-		/* 떨어지는 동안 옮기므로 직접 돌려준다 — 자동 반납이면 다른 화살비가 꺼내 쓴 뒤에도 옮기게 된다 (NiagaraComponentPoolMethodEnum.h AutoRelease) */
 		const FVector StartLocation = LandLocation + FromSky * FallDistance;
-		const FVector FallDirection = LandLocation - StartLocation;
-		UNiagaraComponent* ArrowComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, ActiveRainLook->FallEffect, StartLocation, FallDirection.Rotation(), FVector::OneVector, false, true, ENCPoolMethod::ManualRelease);
-
-		/* 화면 밖 등으로 미리 걸러지면 만들지 않는다 (NiagaraFunctionLibrary.h bPreCullCheck) */
-		if (ArrowComponent == nullptr)
-			continue;
-
-		/* 풀에서 꺼낸 것은 지난번 흐려진 값이 남아 있다 */
-		ArrowComponent->SetVariableFloat(FadeParameterName, 1.0f);
-
-		FJY_FallingArrow& FallingArrow = FallingArrows.AddDefaulted_GetRef();
-		FallingArrow.Component = ArrowComponent;
-		FallingArrow.StartLocation = StartLocation;
-		FallingArrow.LandLocation = LandLocation;
-		FallingArrow.LaunchSeconds = World->GetTimeSeconds();
-		FallingArrow.Look = ActiveRainLook;
+		StartMovingArrow(ActiveRainLook->FallEffect, StartLocation, LandLocation, ActiveRainLook->FallSeconds, ActiveRainLook->StuckSeconds, ActiveRainLook->FadeSeconds, ActiveRainLook->ImpactEffect);
 	}
+}
 
-	if (FallingArrows.IsEmpty() == false && World->GetTimerManager().IsTimerActive(ArrowMoveTimerHandle) == false)
+// [OwnClient]
+/* 떨어지는 화살과 같은 이펙트를 거꾸로 — 카메라에서 먼 쪽 하늘로 기울여, 어느 방향을 보고 쏴도 화면 위로 빠져나간다 */
+void UJY_GameplayAbility_ArrowRain::LaunchShotArrow()
+{
+	/* 번개처럼 날아오지 않는 모습은 쏘아 올릴 것도 없다 */
+	if (ActiveRainLook == nullptr || ActiveRainLook->FallEffect == nullptr || ActiveRainLook->FallSeconds <= 0.0f)
+		return;
+
+	const ACharacter* AvatarCharacter = CastChecked<ACharacter>(GetAvatarActorFromActorInfo());
+	const FVector StartLocation = AvatarCharacter->GetMesh()->GetSocketLocation(BowSocketName);
+	const APlayerCameraManager* CameraManager = CurrentActorInfo->PlayerController->PlayerCameraManager;
+	const FVector CameraRotationVector = CameraManager->GetCameraRotation().Vector();
+	const FVector AwayFromCamera = CameraRotationVector.GetSafeNormal2D();
+	const float TiltRadians = FMath::DegreesToRadians(ActiveRainLook->TiltDegrees);
+	const FVector ToSky = FVector::UpVector * FMath::Cos(TiltRadians) + AwayFromCamera * FMath::Sin(TiltRadians);
+	const FVector EndLocation = StartLocation + ToSky * ShotRiseDistance;
+	StartMovingArrow(ActiveRainLook->FallEffect, StartLocation, EndLocation, ShotRiseSeconds, 0.0f, ActiveRainLook->FadeSeconds, nullptr);
+}
+
+// [OwnClient]
+/* 날아가는 동안 옮기므로 직접 돌려준다 — 자동 반납이면 다른 화살비가 꺼내 쓴 뒤에도 옮기게 된다 (NiagaraComponentPoolMethodEnum.h AutoRelease) */
+void UJY_GameplayAbility_ArrowRain::StartMovingArrow(UNiagaraSystem* ArrowEffect, const FVector& StartLocation, const FVector& EndLocation, float MoveSeconds, float StuckSeconds, float FadeSeconds, UNiagaraSystem* ImpactEffect)
+{
+	UWorld* World = GetWorld();
+	const FVector MoveDirection = EndLocation - StartLocation;
+	UNiagaraComponent* ArrowComponent = UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, ArrowEffect, StartLocation, MoveDirection.Rotation(), FVector::OneVector, false, true, ENCPoolMethod::ManualRelease);
+
+	/* 화면 밖 등으로 미리 걸러지면 만들지 않는다 (NiagaraFunctionLibrary.h bPreCullCheck) */
+	if (ArrowComponent == nullptr)
+		return;
+
+	/* 풀에서 꺼낸 것은 지난번 흐려진 값이 남아 있다 */
+	ArrowComponent->SetVariableFloat(FadeParameterName, 1.0f);
+
+	FJY_FallingArrow& FallingArrow = FallingArrows.AddDefaulted_GetRef();
+	FallingArrow.Component = ArrowComponent;
+	FallingArrow.StartLocation = StartLocation;
+	FallingArrow.LandLocation = EndLocation;
+	FallingArrow.LaunchSeconds = World->GetTimeSeconds();
+	FallingArrow.MoveSeconds = MoveSeconds;
+	FallingArrow.StuckSeconds = StuckSeconds;
+	FallingArrow.FadeSeconds = FadeSeconds;
+	FallingArrow.ImpactEffect = ImpactEffect;
+
+	if (World->GetTimerManager().IsTimerActive(ArrowMoveTimerHandle) == false)
 	{
 		World->GetTimerManager().SetTimer(ArrowMoveTimerHandle, this, &ThisClass::MoveFallingArrows, JY_ArrowRain::ArrowMoveTickSeconds, true);
 	}
+}
+
+// [OwnClient]
+void UJY_GameplayAbility_ArrowRain::OnMontageNotifyBegin(FName NotifyName, const FBranchingPointNotifyPayload& BranchingPointPayload)
+{
+	if (NotifyName != ShotNotifyName)
+		return;
+
+	LaunchShotArrow();
 }
 
 // [OwnClient]
@@ -251,10 +297,9 @@ void UJY_GameplayAbility_ArrowRain::MoveFallingArrows()
 			continue;
 		}
 
-		const FJY_RainLook& Look = *FallingArrow.Look;
-		const float FallSeconds = Look.FallSeconds;
-		const float FadeStartSeconds = FallSeconds + Look.StuckSeconds;
-		const float EndSeconds = FadeStartSeconds + Look.FadeSeconds;
+		const float FallSeconds = FallingArrow.MoveSeconds;
+		const float FadeStartSeconds = FallSeconds + FallingArrow.StuckSeconds;
+		const float EndSeconds = FadeStartSeconds + FallingArrow.FadeSeconds;
 
 		const float ElapsedSeconds = static_cast<float>(NowSeconds - FallingArrow.LaunchSeconds);
 		if (ElapsedSeconds < FallSeconds)
@@ -270,15 +315,15 @@ void UJY_GameplayAbility_ArrowRain::MoveFallingArrows()
 
 			/* 새 입자(깃털·불꽃·다음 화살)는 그만 만들고, 이미 나온 것만 흐리게 지운다 */
 			ArrowComponent->Deactivate();
-			if (Look.ImpactEffect != nullptr)
+			if (FallingArrow.ImpactEffect != nullptr)
 			{
-				UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, Look.ImpactEffect, FallingArrow.LandLocation, FRotator::ZeroRotator, FVector::OneVector, true, true, ENCPoolMethod::AutoRelease);
+				UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, FallingArrow.ImpactEffect, FallingArrow.LandLocation, FRotator::ZeroRotator, FVector::OneVector, true, true, ENCPoolMethod::AutoRelease);
 			}
 		}
 
 		if (ElapsedSeconds < EndSeconds)
 		{
-			const float FadeAlpha = Look.FadeSeconds > 0.0f ? (ElapsedSeconds - FadeStartSeconds) / Look.FadeSeconds : 1.0f;
+			const float FadeAlpha = FallingArrow.FadeSeconds > 0.0f ? (ElapsedSeconds - FadeStartSeconds) / FallingArrow.FadeSeconds : 1.0f;
 			ArrowComponent->SetVariableFloat(FadeParameterName, 1.0f - FMath::Clamp(FadeAlpha, 0.0f, 1.0f));
 			continue;
 		}
@@ -330,6 +375,13 @@ void UJY_GameplayAbility_ArrowRain::EndAbility(const FGameplayAbilitySpecHandle 
 	/* 이미 띄운 화살은 끝까지 흐려지며 사라지게 두고(아래), 남은 화살만 안 띄운다 */
 	GetWorld()->GetTimerManager().ClearTimer(ArrowLaunchTimerHandle);
 	ActiveRainLook = nullptr;
+
+	/* 애님 인스턴스는 캐릭터 것이라 이 GA가 끝나도 남는다 — 다음 화살비 전까지 다른 몽타주 노티파이를 받지 않게 끊는다 */
+	UAnimInstance* AnimInstance = ActorInfo->GetAnimInstance();
+	if (AnimInstance != nullptr)
+	{
+		AnimInstance->OnPlayMontageNotifyBegin.RemoveDynamic(this, &ThisClass::OnMontageNotifyBegin);
+	}
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 

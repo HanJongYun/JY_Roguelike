@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystem/Abilities/JY_GameplayAbility_Skill.h"
+#include "Animation/AnimNotifies/AnimNotify.h"
 #include "JY_GameplayAbility_ArrowRain.generated.h"
 
 class AJY_CursorTargetActor;
@@ -45,7 +46,7 @@ struct FJY_RainLook
 	float FadeSeconds = 0.3f;
 };
 
-/* 떨어지는 화살 하나 (조종 클라 화면에만 있음) */
+/* 날아가는 화살 하나 — 쏘아 올리는 것과 떨어지는 것 (조종 클라 화면에만 있음) */
 struct FJY_FallingArrow
 {
 	TWeakObjectPtr<UNiagaraComponent> Component;
@@ -54,8 +55,13 @@ struct FJY_FallingArrow
 	double LaunchSeconds = 0.0;
 	bool bLanded = false;
 
-	/* 띄울 때의 모습 — 화살비가 끝나거나 다시 써도 이 화살은 자기 시간표대로 사라진다 */
-	const FJY_RainLook* Look = nullptr;
+	/* 띄울 때 정한 시간표 — 화살비가 끝나거나 다시 써도 이 화살은 자기 시간표대로 사라진다 */
+	float MoveSeconds = 0.0f;
+	float StuckSeconds = 0.0f;
+	float FadeSeconds = 0.0f;
+
+	/* 도착할 때 터짐 (쏘아 올리는 화살은 없음) */
+	UNiagaraSystem* ImpactEffect = nullptr;
 };
 
 /* 화살비 — 키를 누르면 바닥 원 조준(제자리), 클릭하면 하늘로 쏘고 그 원에 여러 번 떨어짐. 쓰는 동안 칼 대신 활 */
@@ -84,8 +90,18 @@ private:
 	/* [OwnClient] 판정 한 번에 맞춰 떨어질 화살들을 원 안 무작위 자리 위 하늘에 띄운다 */
 	void LaunchRainArrows();
 
-	/* [OwnClient] 떨어지는 화살을 옮기고, 닿으면 터짐을 띄우고, 꽂힌 뒤 흐리게 지운다 */
+	/* [OwnClient] 활을 놓는 순간 손에서 하늘로 화살 하나 */
+	void LaunchShotArrow();
+
+	/* [OwnClient] 화살 이펙트를 띄우고 시작 → 도착으로 옮길 목록에 넣는다 */
+	void StartMovingArrow(UNiagaraSystem* ArrowEffect, const FVector& StartLocation, const FVector& EndLocation, float MoveSeconds, float StuckSeconds, float FadeSeconds, UNiagaraSystem* ImpactEffect);
+
+	/* [OwnClient] 날아가는 화살을 옮기고, 닿으면 터짐을 띄우고, 꽂힌 뒤 흐리게 지운다 */
 	void MoveFallingArrows();
+
+	/* [OwnClient] 몽타주의 엔진 Montage Notify — 이름이 ShotNotifyName이면 화살을 쏘아 올린다 */
+	UFUNCTION()
+	void OnMontageNotifyBegin(FName NotifyName, const FBranchingPointNotifyPayload& BranchingPointPayload);
 
 
 	/* [OwnClient] 이 스킬 축복 속성의 모습 — 없으면 기본 */
@@ -156,6 +172,18 @@ protected:
 	/* 화살이 출발하는 높이 (cm) — 땅에서 */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|ArrowRain|Look", Meta = (ClampMin = "0"))
 	float FallHeight = 900.0f;
+
+	/* 활을 놓는 순간 — 몽타주에 놓은 엔진 Montage Notify의 이름 */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|ArrowRain|Look")
+	FName ShotNotifyName = TEXT("Shot");
+
+	/* 쏘아 올린 화살이 손에서 날아가는 거리 (cm) — 화면 위로 빠져나갈 만큼 (멈춘 자리에서 흐려진다) */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|ArrowRain|Look", Meta = (ClampMin = "0"))
+	float ShotRiseDistance = 3000.0f;
+
+	/* 쏘아 올린 화살이 그 거리를 가는 시간 (초) */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|ArrowRain|Look", Meta = (ClampMin = "0.01"))
+	float ShotRiseSeconds = 0.5f;
 
 	/* 축복 없을 때 모습 */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|ArrowRain|Look")

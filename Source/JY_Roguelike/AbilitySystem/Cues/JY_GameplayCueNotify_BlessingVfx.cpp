@@ -9,8 +9,8 @@
 /* 방향은 큐의 Normal — 엔진 Burst 큐와 같은 규칙 (GameplayCueNotifyTypes.cpp:241) */
 bool UJY_GameplayCueNotify_BlessingVfx::OnExecute_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const //override
 {
-	UNiagaraSystem* Effect = UJY_OwnedBlessingComponent::FindActionEffect(MyTarget, ActionTag, EffectSlotTag);
-	if (Effect == nullptr)
+	UNiagaraSystem* Effect = nullptr;
+	if (UJY_OwnedBlessingComponent::FindActionEffect(MyTarget, ActionTag, EffectSlotTag, OUT Effect) == false)
 	{
 		Effect = DefaultEffect;
 	}

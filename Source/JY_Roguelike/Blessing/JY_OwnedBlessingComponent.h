@@ -68,8 +68,8 @@ public:
 	/* [Server] [OwnClient] 이 행동에 붙은 축복. 없으면 nullptr */
 	const FJY_BlessingEntry* FindActionBlessing(const FGameplayTag& ActionTag) const;
 
-	/* [OwnClient] 이 액터가 가진 행동 축복의 이펙트 자리 이펙트. 축복·이펙트가 없으면 nullptr (부르는 쪽이 기본 이펙트로) */
-	static UNiagaraSystem* FindActionEffect(const AActor* OwnerActor, const FGameplayTag& ActionTag, const FGameplayTag& EffectSlotTag);
+	/* [OwnClient] 가진 행동 축복이 이 이펙트 자리를 정했으면 true (값이 비면 OutEffect = nullptr, 그 자리 끔). false면 부르는 쪽 기본 이펙트 */
+	static bool FindActionEffect(const AActor* OwnerActor, const FGameplayTag& ActionTag, const FGameplayTag& EffectSlotTag, UNiagaraSystem*& OutEffect);
 
 	/* [Server] 이 행동에 붙은 축복의 피해 증가 (만분율) */
 	int32 GetActionIncreaseRate(const FGameplayTag& ActionTag) const;

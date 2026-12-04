@@ -1043,3 +1043,17 @@ int32 UJY_AnimGraphToolset::RemoveMontageNotifies(UAnimMontage* Montage, FName N
 	JY_AnimGraphToolset::RefreshMontage(Montage);
 	return RemovedCount;
 }
+
+bool UJY_AnimGraphToolset::RemoveMontageNotifyAt(UAnimMontage* Montage, int32 NotifyIndex)
+{
+	if (Montage == nullptr || Montage->Notifies.IsValidIndex(NotifyIndex) == false)
+	{
+		UKismetSystemLibrary::RaiseScriptError(TEXT("Montage and a valid NotifyIndex are required."));
+		return false;
+	}
+
+	Montage->Modify();
+	Montage->Notifies.RemoveAt(NotifyIndex);
+	JY_AnimGraphToolset::RefreshMontage(Montage);
+	return true;
+}

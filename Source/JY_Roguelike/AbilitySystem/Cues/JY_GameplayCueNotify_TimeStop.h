@@ -7,7 +7,7 @@
 class AJY_PlayerCameraManager;
 class UCameraModifier;
 
-/* 시간 멈춤 동안 내 화면 연출 — 카메라 연출 하나를 켜고 끈다. 태그는 GCN_JY_TimeStop BP에서 */
+/* 시간 멈춤 동안 내 화면 연출 — 카메라 연출들을 켜고 끈다. 태그는 GCN_JY_TimeStop BP에서 */
 UCLASS(Abstract)
 class UJY_GameplayCueNotify_TimeStop : public UGameplayCueNotify_Static
 {
@@ -27,7 +27,7 @@ private:
 protected:
 	/* 설정값 — GCN_JY_TimeStop */
 
-	/* 멈춘 동안 켤 카메라 연출 */
+	/* 멈춘 동안 켤 카메라 연출 (다가감·회색 등) */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|TimeStop")
-	TSubclassOf<UCameraModifier> CameraEffect;
+	TArray<TSubclassOf<UCameraModifier>> CameraEffects;
 };

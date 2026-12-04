@@ -2,6 +2,7 @@
 #include "Blessing/JY_BlessingData.h"
 #include "System/JY_AssetManager.h"
 #include "Net/UnrealNetwork.h"
+#include "NiagaraSystem.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_OwnedBlessingComponent)
 
@@ -129,6 +130,28 @@ const FJY_BlessingEntry* UJY_OwnedBlessingComponent::FindActionBlessing(const FG
 	const FJY_OwnedBlessing& OwnedBlessing = OwnedBlessings[OwnedBlessingIndex];
 	const UJY_BlessingData* BlessingData = UJY_AssetManager::Get().GetBlessingData();
 	return BlessingData->FindBlessing(OwnedBlessing.ElementTag, OwnedBlessing.ActionTag);
+}
+
+// [OwnClient]
+/* 휘두르기 노티파이와 축복 이펙트 큐가 같이 쓴다. 몽타주 편집기 미리보기처럼 축복 컴포넌트가 없으면 nullptr */
+UNiagaraSystem* UJY_OwnedBlessingComponent::FindActionEffect(const AActor* OwnerActor, const FGameplayTag& ActionTag, const FGameplayTag& EffectSlotTag)
+{
+	if (OwnerActor == nullptr)
+		return nullptr;
+
+	const UJY_OwnedBlessingComponent* OwnedBlessingComponent = OwnerActor->FindComponentByClass<UJY_OwnedBlessingComponent>();
+	if (OwnedBlessingComponent == nullptr)
+		return nullptr;
+
+	const FJY_BlessingEntry* ActionBlessing = OwnedBlessingComponent->FindActionBlessing(ActionTag);
+	if (ActionBlessing == nullptr)
+		return nullptr;
+
+	const TObjectPtr<UNiagaraSystem>* BlessingEffect = ActionBlessing->SwingEffects.Find(EffectSlotTag);
+	if (BlessingEffect == nullptr)
+		return nullptr;
+
+	return BlessingEffect->Get();
 }
 
 // [Server]

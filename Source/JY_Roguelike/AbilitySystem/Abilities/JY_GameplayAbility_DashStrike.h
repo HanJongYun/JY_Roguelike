@@ -38,7 +38,7 @@ protected:
 	FGameplayTag SlashCueTag;
 
 	/* 적을 하나씩 베는 간격 (초) */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill|IaiDash", Meta = (ClampMin = "0"))
+	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill|IaiDash", Meta = (ClampMin = "0.01"))
 	float HitInterval = 0.04f;
 
 	/* 경로 상자 폭 (cm) */

@@ -58,7 +58,7 @@ void UJY_GameplayAbility_SkillMontage::OnDirectionReceived(const FVector& Direct
 	HitEventIndex = 0;
 	OnSkillStarted();
 
-	PlayMontageUntilEnd(Montage, PlayRate, StartSectionName);
+	PlayMontageUntilEnd(Montage, PlayRate, StartSectionName, RootMotionScale);
 }
 
 void UJY_GameplayAbility_SkillMontage::OnSkillStarted()

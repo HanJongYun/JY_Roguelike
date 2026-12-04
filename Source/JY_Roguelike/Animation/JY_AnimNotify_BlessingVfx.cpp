@@ -1,6 +1,5 @@
 #include "Animation/JY_AnimNotify_BlessingVfx.h"
 
-#include "Blessing/JY_BlessingData.h"
 #include "Blessing/JY_OwnedBlessingComponent.h"
 #include "Animation/ActiveMontageInstanceScope.h"
 #include "Animation/AnimInstance.h"
@@ -72,20 +71,9 @@ bool UJY_AnimNotify_BlessingVfx::IsMontageBlendingOut(const USkeletalMeshCompone
 UNiagaraSystem* UJY_AnimNotify_BlessingVfx::FindEffect(const USkeletalMeshComponent* MeshComp) const
 {
 	const AActor* OwnerActor = MeshComp->GetOwner();
-	if (OwnerActor == nullptr)
-		return DefaultEffect;
-
-	const UJY_OwnedBlessingComponent* OwnedBlessingComponent = OwnerActor->FindComponentByClass<UJY_OwnedBlessingComponent>();
-	if (OwnedBlessingComponent == nullptr)
-		return DefaultEffect;
-
-	const FJY_BlessingEntry* ActionBlessing = OwnedBlessingComponent->FindActionBlessing(ActionTag);
-	if (ActionBlessing == nullptr)
-		return DefaultEffect;
-
-	const TObjectPtr<UNiagaraSystem>* BlessingEffect = ActionBlessing->SwingEffects.Find(EffectSlotTag);
+	UNiagaraSystem* BlessingEffect = UJY_OwnedBlessingComponent::FindActionEffect(OwnerActor, ActionTag, EffectSlotTag);
 	if (BlessingEffect == nullptr)
 		return DefaultEffect;
 
-	return BlessingEffect->Get();
+	return BlessingEffect;
 }

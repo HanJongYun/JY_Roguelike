@@ -43,6 +43,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
 	float PlayRate = 1.0f;
 
+	/* 루트모션 이동 거리 배율 (1.4 = 애니보다 40% 멀리) */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill", Meta = (ClampMin = "0.1"))
+	float RootMotionScale = 1.0f;
+
 	/* 시작 섹션 (비우면 처음부터) — 애니 앞부분 준비 동작을 건너뛸 때 */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
 	FName StartSectionName;

@@ -5,6 +5,8 @@
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "GameplayCueManager.h"
 #include "MassEntitySubsystem.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_GameplayAbility_DashStrike)
@@ -91,32 +93,41 @@ void UJY_GameplayAbility_DashStrike::OnSkillHit() //override
 	const FTransform HitOrigin = GetAvatarHitOrigin();
 	SpawnHitActors(SkillEntry.HitSpawnActors, SkillEntry.SkillTag, HitOrigin.GetLocation());
 
+	/* 흔들림은 적 수와 상관없이 칼 넣는 순간 한 번 — 적마다 베는 아래에서는 빼고 부른다 */
+	if (CurrentActorInfo->IsLocallyControlled() == true && LockedTargets.Num() > 0 && SkillEntry.HitCameraShake != nullptr)
+	{
+		APlayerCameraManager* CameraManager = CurrentActorInfo->PlayerController->PlayerCameraManager;
+		CameraManager->StartCameraShake(SkillEntry.HitCameraShake);
+	}
+
 	NextTargetIndex = 0;
 	HitNextLockedTarget();
-	if (NextTargetIndex >= LockedTargets.Num())
-		return;
-
-	GetWorld()->GetTimerManager().SetTimer(HitTimerHandle, this, &ThisClass::HitNextLockedTarget, HitInterval, true);
 }
 
 // [Server] [OwnClient]
+/* 베는 동안 시간 멈춤이 이어지거나 풀린다 — 월드 타이머는 전체 시간을 따라 매번 주인 시간 배율로 나눠 다시 건다 */
 void UJY_GameplayAbility_DashStrike::HitNextLockedTarget()
 {
 	UWorld* World = GetWorld();
 	if (NextTargetIndex >= LockedTargets.Num())
-	{
-		World->GetTimerManager().ClearTimer(HitTimerHandle);
 		return;
-	}
 
 	const FJY_CombatTarget& Target = LockedTargets[NextTargetIndex];
 	++NextTargetIndex;
+
+	if (NextTargetIndex < LockedTargets.Num())
+	{
+		const AActor* AvatarActor = GetAvatarActorFromActorInfo();
+		const float TimerSeconds = HitInterval / AvatarActor->CustomTimeDilation;
+		World->GetTimerManager().SetTimer(HitTimerHandle, this, &ThisClass::HitNextLockedTarget, TimerSeconds, false);
+	}
 	if (JY_DashStrike::IsTargetAlive(World, Target) == false)
 		return;
 
 	const FJY_SkillEntry& SkillEntry = GetCurrentSkillEntry();
 	const TConstArrayView<FJY_CombatTarget> SingleTarget(&Target, 1);
-	ApplyHitToTargets(SingleTarget, StartLocation, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.HitCueTag, SkillEntry.HitCameraShake);
+	ApplyHitToTargets(SingleTarget, StartLocation, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.HitCueTag, nullptr);
+	SpawnHitActors(SkillEntry.TargetSpawnActors, SkillEntry.SkillTag, Target.Location);
 
 	if (CurrentActorInfo->IsLocallyControlled() == false || SlashCueTag.IsValid() == false)
 		return;
@@ -138,6 +149,7 @@ void UJY_GameplayAbility_DashStrike::EndAbility(const FGameplayAbilitySpecHandle
 	FTimerManager& TimerManager = GetWorld()->GetTimerManager();
 	if (TimerManager.IsTimerActive(HitTimerHandle) == true)
 	{
+		TimerManager.ClearTimer(HitTimerHandle);
 		while (NextTargetIndex < LockedTargets.Num())
 		{
 			HitNextLockedTarget();

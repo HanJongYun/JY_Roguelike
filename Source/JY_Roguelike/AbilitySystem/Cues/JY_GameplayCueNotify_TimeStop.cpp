@@ -1,5 +1,6 @@
 #include "AbilitySystem/Cues/JY_GameplayCueNotify_TimeStop.h"
-#include "Camera/JY_CameraModifier_TimeStop.h"
+#include "Camera/JY_CameraModifier_Desaturate.h"
+#include "Camera/JY_CameraModifier_Zoom.h"
 #include "Camera/JY_PlayerCameraManager.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -8,7 +9,8 @@
 
 UJY_GameplayCueNotify_TimeStop::UJY_GameplayCueNotify_TimeStop()
 {
-	CameraEffect = UJY_CameraModifier_TimeStop::StaticClass();
+	CameraEffects.Add(UJY_CameraModifier_Zoom::StaticClass());
+	CameraEffects.Add(UJY_CameraModifier_Desaturate::StaticClass());
 }
 
 // [OwnClient] 시간 멈춤 노티파이 구간이 복제 없이 바로 붙인다 (UJY_AnimNotifyState_TimeStop)
@@ -18,7 +20,10 @@ bool UJY_GameplayCueNotify_TimeStop::OnActive_Implementation(AActor* MyTarget, c
 	if (CameraManager == nullptr)
 		return false;
 
-	CameraManager->AddCameraEffect(CameraEffect);
+	for (const TSubclassOf<UCameraModifier>& CameraEffect : CameraEffects)
+	{
+		CameraManager->AddCameraEffect(CameraEffect);
+	}
 	return true;
 }
 
@@ -29,7 +34,10 @@ bool UJY_GameplayCueNotify_TimeStop::OnRemove_Implementation(AActor* MyTarget, c
 	if (CameraManager == nullptr)
 		return false;
 
-	CameraManager->RemoveCameraEffect(CameraEffect);
+	for (const TSubclassOf<UCameraModifier>& CameraEffect : CameraEffects)
+	{
+		CameraManager->RemoveCameraEffect(CameraEffect);
+	}
 	return true;
 }
 

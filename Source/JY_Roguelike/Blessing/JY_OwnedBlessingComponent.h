@@ -5,6 +5,8 @@
 #include "GameplayTagContainer.h"
 #include "JY_OwnedBlessingComponent.generated.h"
 
+class UNiagaraSystem;
+
 struct FJY_BlessingEntry;
 
 /* 가진 축복 목록이 바뀜 (얻기·레벨업·교체·사라짐) */
@@ -65,6 +67,9 @@ public:
 
 	/* [Server] [OwnClient] 이 행동에 붙은 축복. 없으면 nullptr */
 	const FJY_BlessingEntry* FindActionBlessing(const FGameplayTag& ActionTag) const;
+
+	/* [OwnClient] 이 액터가 가진 행동 축복의 이펙트 자리 이펙트. 축복·이펙트가 없으면 nullptr (부르는 쪽이 기본 이펙트로) */
+	static UNiagaraSystem* FindActionEffect(const AActor* OwnerActor, const FGameplayTag& ActionTag, const FGameplayTag& EffectSlotTag);
 
 	/* [Server] 이 행동에 붙은 축복의 피해 증가 (만분율) */
 	int32 GetActionIncreaseRate(const FGameplayTag& ActionTag) const;

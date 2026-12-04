@@ -270,7 +270,7 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 |:---:|:---:|:---:|
 | **기본 공격** | ![기본 공격](Docs/Gifs/skill_basic_attack.gif) | ![기본 공격 불](Docs/Gifs/skill_basic_attack_fire.gif) |
 | **내려찍기** | ![내려찍기](Docs/Gifs/skill_plunge.gif) | ![내려찍기 불](Docs/Gifs/skill_plunge_fire.gif) |
-| **발도 돌진** | ![발도 돌진](Docs/Gifs/skill_iai_dash.gif) | ![발도 돌진 불](Docs/Gifs/skill_iai_dash_fire.gif) |
+| **발도** | ![발도](Docs/Gifs/skill_iai_dash.gif) | ![발도 불](Docs/Gifs/skill_iai_dash_fire.gif) |
 | **화살비** | ![화살비](Docs/Gifs/skill_arrow_rain.gif) | ![화살비 불](Docs/Gifs/skill_arrow_rain_fire.gif) |
 
 </details>

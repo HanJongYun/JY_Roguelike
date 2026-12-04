@@ -317,6 +317,9 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 <tr><th>폭발 통</th><th>독 항아리</th></tr>
 <tr><td align="center"><img src="Docs/Gifs/trap_explosive_barrel.gif" alt="폭발 통"></td><td align="center"><img src="Docs/Gifs/trap_poison_jar.gif" alt="독 항아리"></td></tr>
 <tr><td>때리면 1초 뒤 폭발 — 주변에 피해를 주고 밀어내며, 근처 물체도 부숨</td><td>깨지면 6초 동안 독 구름 — 안에 있는 대상에게 독</td></tr>
+<tr><th colspan="2">화염 함정</th></tr>
+<tr><td colspan="2" align="center"><img src="Docs/Gifs/trap_flame.gif" alt="화염 함정"></td></tr>
+<tr><td colspan="2">밟으면 0.6초 뒤 불길이 6초 동안 솟음 — 안에 있는 대상에게 화상 (2.5초 뒤 다시 작동)</td></tr>
 </table>
 
 </details>

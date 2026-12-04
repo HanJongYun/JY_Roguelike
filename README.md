@@ -269,13 +269,19 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 - 기본 공격과 스킬은 받은 축복의 속성에 따라 효과가 달라집니다.
 - 속성: 기본 · 불 · 얼음 · 번개 (얼음 · 번개는 진행 중)
 
-| 스킬 | 기본 | 불 축복 |
-|:---:|:---:|:---:|
-| **기본 공격**<br><br>공통: 콤보 4타 | ![기본 공격](Docs/Gifs/skill_basic_attack.gif) | ![기본 공격 불](Docs/Gifs/skill_basic_attack_fire.gif)<br>+ 화상 피해 (4초) |
-| **강베기**<br><br>공통: 앞쪽을 크게 베어 적을 멀리 밀어냄 | ![강베기](Docs/Gifs/skill_heavy_slash.gif) | ![강베기 불](Docs/Gifs/skill_heavy_slash_fire.gif)<br>+ 벤 범위에 불꽃이 터짐 |
-| **내려찍기**<br><br>공통: 착지 순간 원형 충격, 그 자리에 버프 링 7초 (링 안에서 공격 속도 +30% · 공격력 +20%) | ![내려찍기](Docs/Gifs/skill_plunge.gif) | ![내려찍기 불](Docs/Gifs/skill_plunge_fire.gif)<br>+ 화염 지대 7초 |
-| **발도**<br><br>공통: 돌진하며 지나간 적을 표시해 두었다가, 칼을 넣는 순간 차례로 벰 | ![발도](Docs/Gifs/skill_iai_dash.gif) | ![발도 불](Docs/Gifs/skill_iai_dash_fire.gif)<br>+ 벤 자리마다 불 폭발 |
-| **화살비**<br><br>공통: 바닥 원으로 조준한 뒤, 원 안에 화살이 무작위로 떨어짐 | ![화살비](Docs/Gifs/skill_arrow_rain.gif) | ![화살비 불](Docs/Gifs/skill_arrow_rain_fire.gif)<br>+ 떨어진 자리마다 불 폭발 |
+<table>
+<tr><th>스킬</th><th>기본</th><th>불 축복</th></tr>
+<tr><td rowspan="2" align="center"><b>기본 공격</b></td><td colspan="2" align="center">콤보 4타</td></tr>
+<tr><td align="center"><img src="Docs/Gifs/skill_basic_attack.gif" alt="기본 공격"></td><td align="center"><img src="Docs/Gifs/skill_basic_attack_fire.gif" alt="기본 공격 불"><br>+ 화상 피해 (4초)</td></tr>
+<tr><td rowspan="2" align="center"><b>강베기</b></td><td colspan="2" align="center">앞쪽을 크게 베어 적을 멀리 밀어냄</td></tr>
+<tr><td align="center"><img src="Docs/Gifs/skill_heavy_slash.gif" alt="강베기"></td><td align="center"><img src="Docs/Gifs/skill_heavy_slash_fire.gif" alt="강베기 불"><br>+ 벤 범위에 불꽃이 터짐</td></tr>
+<tr><td rowspan="2" align="center"><b>내려찍기</b></td><td colspan="2" align="center">착지 순간 원형 충격, 그 자리에 버프 링 7초 (링 안에서 공격 속도 +30% · 공격력 +20%)</td></tr>
+<tr><td align="center"><img src="Docs/Gifs/skill_plunge.gif" alt="내려찍기"></td><td align="center"><img src="Docs/Gifs/skill_plunge_fire.gif" alt="내려찍기 불"><br>+ 화염 지대 7초</td></tr>
+<tr><td rowspan="2" align="center"><b>발도</b></td><td colspan="2" align="center">돌진하며 지나간 적을 표시해 두었다가, 칼을 넣는 순간 차례로 벰</td></tr>
+<tr><td align="center"><img src="Docs/Gifs/skill_iai_dash.gif" alt="발도"></td><td align="center"><img src="Docs/Gifs/skill_iai_dash_fire.gif" alt="발도 불"><br>+ 벤 자리마다 불 폭발</td></tr>
+<tr><td rowspan="2" align="center"><b>화살비</b></td><td colspan="2" align="center">바닥 원으로 조준한 뒤, 원 안에 화살이 무작위로 떨어짐</td></tr>
+<tr><td align="center"><img src="Docs/Gifs/skill_arrow_rain.gif" alt="화살비"></td><td align="center"><img src="Docs/Gifs/skill_arrow_rain_fire.gif" alt="화살비 불"><br>+ 떨어진 자리마다 불 폭발</td></tr>
+</table>
 
 </details>
 

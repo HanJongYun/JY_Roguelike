@@ -165,6 +165,8 @@ $\color{#A371F7}{\textbf{\textsf{캡슐을 놓지 않는 경우}}}$
 | ![정지 메뉴](Docs/Gifs/ui_03_pause_menu.gif) | ![영혼의 제단](Docs/Gifs/ui_04_soul_altar.gif) |
 | **기록판** | **축복 선택** |
 | ![기록판](Docs/Gifs/ui_05_record_board.gif) | ![축복 선택](Docs/Gifs/ui_06_blessing_select.gif) |
+| **스킬 슬롯 (쿨타임)** | |
+| ![스킬 슬롯](Docs/Gifs/ui_07_skill_slot.gif) | |
 
 </details>
 

@@ -62,6 +62,9 @@ public:
 	/* [Server] 스폰한 스킬이 정함 — 시전자가 그 스킬에 가진 축복의 속성·상태이상 (축복 없으면 빈 태그). 발동 전에 부른다 */
 	void SetSourceBlessing(const FGameplayTag& InElementTag, const FGameplayTag& InStatusTag);
 
+	/* [Server] 속성만 정함 — 보상 물체처럼 스킬이 놓지 않는 물체. 만든 프레임 안에 부른다 */
+	void SetElementTag(const FGameplayTag& InElementTag) { ElementTag = InElementTag; }
+
 	/* [Server] [Client] 이 물체의 속성 (Element.*, 없으면 빈 태그) */
 	const FGameplayTag& GetElementTag() const { return ElementTag; }
 

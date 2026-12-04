@@ -50,7 +50,7 @@ public:
 	UFUNCTION(Exec)
 	void JYNoCooldown(bool bEnable);
 
-	/* 지금 방을 깬 것으로 처리해 출구 문 열기 */
+	/* 지금 방을 깬 것으로 처리 — 보상이 나타나고, 받으면 출구 문이 열린다 */
 	UFUNCTION(Exec, BlueprintAuthorityOnly)
 	void JYClearRoom();
 

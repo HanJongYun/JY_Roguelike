@@ -1,5 +1,4 @@
 #include "Room/JY_RoomExitComponent.h"
-#include "Room/JY_RoomFlowSubsystem.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -9,7 +8,6 @@
 
 namespace JY_RoomExit
 {
-	static const FName PassTriggerTag(TEXT("PassTrigger"));
 	static const FName BarrierTag(TEXT("Barrier"));
 	static const FName GateTag(TEXT("Gate"));
 	static const FName OpenLightTag(TEXT("OpenLight"));
@@ -20,6 +18,9 @@ UJY_RoomExitComponent::UJY_RoomExitComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	SetIsReplicatedByDefault(true);
+
+	SetCollisionProfileName(TEXT("OverlapOnlyPawn"));
+	SetCanEverAffectNavigation(false);
 }
 
 void UJY_RoomExitComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const //override
@@ -48,18 +49,14 @@ void UJY_RoomExitComponent::BeginPlay() //override
 	if (GetOwner()->HasAuthority() == false)
 		return;
 
-	UPrimitiveComponent* PassTrigger = FindPart<UPrimitiveComponent>(JY_RoomExit::PassTriggerTag);
-	if (PassTrigger != nullptr)
-	{
-		PassTrigger->OnComponentBeginOverlap.AddDynamic(this, &ThisClass::HandlePassBeginOverlap);
-	}
+	OnComponentBeginOverlap.AddDynamic(this, &ThisClass::HandlePassBeginOverlap);
 
 	UJY_RoomFlowSubsystem* RoomFlow = GetWorld()->GetSubsystem<UJY_RoomFlowSubsystem>();
 	if (RoomFlow == nullptr)
 		return;
 
-	RoomClearChangedHandle = RoomFlow->OnRoomClearChanged.AddUObject(this, &ThisClass::HandleRoomClearChanged);
-	SetOpen(RoomFlow->IsRoomCleared(GetOwner()->GetLevel()));
+	RoomPhaseChangedHandle = RoomFlow->OnRoomPhaseChanged.AddUObject(this, &ThisClass::HandleRoomPhaseChanged);
+	SetOpen(RoomFlow->IsRoomOpen(GetOwner()->GetLevel()));
 }
 
 // [Server] [Client]
@@ -68,19 +65,19 @@ void UJY_RoomExitComponent::EndPlay(const EEndPlayReason::Type EndPlayReason) //
 	UJY_RoomFlowSubsystem* RoomFlow = GetWorld()->GetSubsystem<UJY_RoomFlowSubsystem>();
 	if (RoomFlow != nullptr)
 	{
-		RoomFlow->OnRoomClearChanged.Remove(RoomClearChangedHandle);
+		RoomFlow->OnRoomPhaseChanged.Remove(RoomPhaseChangedHandle);
 	}
 
 	Super::EndPlay(EndPlayReason);
 }
 
 // [Server]
-void UJY_RoomExitComponent::HandleRoomClearChanged(const ULevel* RoomLevel, bool bCleared)
+void UJY_RoomExitComponent::HandleRoomPhaseChanged(const ULevel* RoomLevel, EJY_RoomPhase NewPhase)
 {
 	if (RoomLevel != GetOwner()->GetLevel())
 		return;
 
-	SetOpen(bCleared);
+	SetOpen(NewPhase == EJY_RoomPhase::Open);
 }
 
 // [Server]
@@ -123,10 +120,7 @@ void UJY_RoomExitComponent::OnRep_Open()
 // [Server] [Client]
 void UJY_RoomExitComponent::ApplyOpenState()
 {
-	if (UPrimitiveComponent* PassTrigger = FindPart<UPrimitiveComponent>(JY_RoomExit::PassTriggerTag))
-	{
-		PassTrigger->SetCollisionEnabled(bOpen == true ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
-	}
+	SetCollisionEnabled(bOpen == true ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
 
 	if (UPrimitiveComponent* Barrier = FindPart<UPrimitiveComponent>(JY_RoomExit::BarrierTag))
 	{

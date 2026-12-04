@@ -1,14 +1,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Components/ActorComponent.h"
+#include "Components/BoxComponent.h"
+#include "Room/JY_RoomFlowSubsystem.h"
 #include "JY_RoomExitComponent.generated.h"
 
 class ULevel;
 
-/* 출구 문 — 방을 깨면 열리고 플레이어가 지나가면 다음 방으로 (부품 태그: PassTrigger·Barrier·Gate·OpenLight) */
+/* 출구 문의 통과 감지 박스 — 방 단계가 열림이 되면 켜지고 플레이어가 지나가면 다음 방으로 (부품 태그: Barrier·Gate·OpenLight) */
 UCLASS(ClassGroup = (JY), meta = (BlueprintSpawnableComponent))
-class UJY_RoomExitComponent : public UActorComponent
+class UJY_RoomExitComponent : public UBoxComponent
 {
 	GENERATED_BODY()
 
@@ -21,8 +22,8 @@ protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
-	/* [Server] 어느 방이 깼거나 잠겼다 — 내 방이면 열거나 잠금 */
-	void HandleRoomClearChanged(const ULevel* RoomLevel, bool bCleared);
+	/* [Server] 방 단계가 바뀜 — 내 방이면 열거나 잠금 */
+	void HandleRoomPhaseChanged(const ULevel* RoomLevel, EJY_RoomPhase NewPhase);
 
 	// [Server]
 	void SetOpen(bool bNewOpen);
@@ -33,7 +34,7 @@ private:
 	UFUNCTION()
 	void OnRep_Open();
 
-	/* 열림 상태에 맞게 통과 감지·막는 벽·창살·불빛을 바꿈 (서버·클라 공통) */
+	/* 열림 상태에 맞게 통과 감지(자기 자신)·막는 벽·창살·불빛을 바꿈 (서버·클라 공통) */
 	void ApplyOpenState();
 
 	/* BP 부품을 태그로 찾음 */
@@ -45,5 +46,5 @@ private:
 	UPROPERTY(Transient, ReplicatedUsing = OnRep_Open)
 	bool bOpen = false;
 
-	FDelegateHandle RoomClearChangedHandle;
+	FDelegateHandle RoomPhaseChangedHandle;
 };

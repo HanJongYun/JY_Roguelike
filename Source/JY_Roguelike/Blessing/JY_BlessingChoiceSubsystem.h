@@ -10,6 +10,9 @@ class AJY_PlayerController;
 class APawn;
 class UJY_OwnedBlessingComponent;
 
+/* 카드를 골라 가진 축복에 넣음 (서버) */
+DECLARE_MULTICAST_DELEGATE_OneParam(FJY_OnBlessingChosen, AJY_PlayerController* /*PlayerController*/);
+
 /* 축복 3택1 — 그 계열 카드를 뽑아 조종 클라에 보내고, 고른 번호의 카드를 가진 축복에 넣는다 (서버) */
 UCLASS()
 class UJY_BlessingChoiceSubsystem : public UWorldSubsystem
@@ -28,6 +31,12 @@ public:
 
 	/* [Server] 카드를 내고 아직 고르지 않았는지 */
 	bool IsChoosing() const { return PendingOptions.IsEmpty() == false; }
+
+	/* [Server] 이 계열로 낼 카드가 하나라도 있는지 */
+	bool HasBlessingToOffer(const AJY_PlayerController* PlayerController, const FGameplayTag& ElementTag) const;
+
+	/* 카드를 골라 가진 축복에 넣음 */
+	FJY_OnBlessingChosen OnBlessingChosen;
 
 private:
 	/* 낼 카드 뽑기 — 그 계열 행동·패시브에서 무작위, Duo 조건이 되면 한 칸은 Duo */

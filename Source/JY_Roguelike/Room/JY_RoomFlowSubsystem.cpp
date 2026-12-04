@@ -180,27 +180,43 @@ FVector UJY_RoomFlowSubsystem::GetCurrentRoomStartLocation() const
 // [Server]
 void UJY_RoomFlowSubsystem::EnterRoom(const ULevel* RoomLevel, const UJY_RoomData& RoomData)
 {
-	bCurrentRoomCleared = RoomData.IsCombatRoom() == false;
+	const EJY_RoomPhase EnterPhase = RoomData.IsCombatRoom() == true ? EJY_RoomPhase::Locked : EJY_RoomPhase::Open;
+	SetRoomPhase(EnterPhase);
 
-	OnRoomClearChanged.Broadcast(RoomLevel, bCurrentRoomCleared);
 	OnRoomEntered.Broadcast(RoomLevel, &RoomData);
 }
 
 // [Server]
+void UJY_RoomFlowSubsystem::SetRoomPhase(EJY_RoomPhase NewPhase)
+{
+	CurrentRoomPhase = NewPhase;
+
+	OnRoomPhaseChanged.Broadcast(GetCurrentRoomLevel(), NewPhase);
+}
+
+/* 문을 바로 열지 않는다 — 보상 쪽(UJY_RoomRewardSubsystem)이 이 단계를 듣고, 끝나면 FinishRoomReward를 부른다 */
+// [Server]
 void UJY_RoomFlowSubsystem::ClearCurrentRoom()
 {
-	if (CurrentRoom.IsNull() == true || bCurrentRoomCleared == true)
+	if (CurrentRoom.IsNull() == true || CurrentRoomPhase != EJY_RoomPhase::Locked)
 		return;
 
-	bCurrentRoomCleared = true;
-
-	OnRoomClearChanged.Broadcast(GetCurrentRoomLevel(), true);
+	SetRoomPhase(EJY_RoomPhase::Reward);
 }
 
 // [Server]
-bool UJY_RoomFlowSubsystem::IsRoomCleared(const ULevel* RoomLevel) const
+void UJY_RoomFlowSubsystem::FinishRoomReward()
 {
-	return bCurrentRoomCleared == true && RoomLevel != nullptr && RoomLevel == GetCurrentRoomLevel();
+	if (CurrentRoom.IsNull() == true || CurrentRoomPhase != EJY_RoomPhase::Reward)
+		return;
+
+	SetRoomPhase(EJY_RoomPhase::Open);
+}
+
+// [Server]
+bool UJY_RoomFlowSubsystem::IsRoomOpen(const ULevel* RoomLevel) const
+{
+	return CurrentRoomPhase == EJY_RoomPhase::Open && RoomLevel != nullptr && RoomLevel == GetCurrentRoomLevel();
 }
 
 // [Server]
@@ -210,8 +226,8 @@ void UJY_RoomFlowSubsystem::RequestNextRoom()
 	if (CurrentRoom.IsNull() == true)
 		return;
 
-	/* 방을 깨기 전엔 못 넘어간다 — 규칙은 문이 아닌 여기서 정한다 */
-	if (bCurrentRoomCleared == false)
+	/* 문이 열리기 전엔 못 넘어간다 — 규칙은 문이 아닌 여기서 정한다 */
+	if (CurrentRoomPhase != EJY_RoomPhase::Open)
 		return;
 
 	/* 다음 방을 켜는 중 — 문 판정에 몇 프레임 계속 겹쳐 있음 */

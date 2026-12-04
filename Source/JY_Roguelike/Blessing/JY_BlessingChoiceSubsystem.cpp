@@ -38,6 +38,19 @@ void UJY_BlessingChoiceSubsystem::OfferBlessings(AJY_PlayerController* PlayerCon
 	PlayerController->Client_ShowBlessingChoice(Options);
 }
 
+// [Server]
+bool UJY_BlessingChoiceSubsystem::HasBlessingToOffer(const AJY_PlayerController* PlayerController, const FGameplayTag& ElementTag) const
+{
+	APawn* Pawn = PlayerController->GetPawn();
+	const UJY_OwnedBlessingComponent* OwnedBlessingComponent = Pawn != nullptr ? Pawn->FindComponentByClass<UJY_OwnedBlessingComponent>() : nullptr;
+	if (OwnedBlessingComponent == nullptr)
+		return false;
+
+	TArray<FJY_BlessingChoiceOption> Options;
+	BuildOptions(*OwnedBlessingComponent, *Pawn, ElementTag, OUT Options);
+	return Options.IsEmpty() == false;
+}
+
 /* 클라는 번호만 보낸다 — 어떤 축복인지는 서버가 뽑아 둔 카드에서 꺼낸다. 고른 뒤 비우므로 같은 요청이 또 와도 꺼낼 카드가 없다 */
 // [Server]
 void UJY_BlessingChoiceSubsystem::ChooseBlessing(AJY_PlayerController* PlayerController, int32 OptionIndex)
@@ -66,6 +79,8 @@ void UJY_BlessingChoiceSubsystem::ChooseBlessing(AJY_PlayerController* PlayerCon
 		OwnedBlessingComponent->AddDuoBlessing(Option.DuoTag);
 		break;
 	}
+
+	OnBlessingChosen.Broadcast(PlayerController);
 }
 
 /* Duo는 조건이 될 때 무작위에 맡기면 거의 못 보므로 한 칸을 먼저 잡아 둔다 (U27). 후보가 모자라면 있는 만큼만 낸다 */

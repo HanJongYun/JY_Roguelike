@@ -11,8 +11,21 @@ class ACharacter;
 class APlayerController;
 class APlayerStart;
 
-/* 방을 깼거나(true) 새 방에 들어와 잠겼다(false) (서버) */
-DECLARE_MULTICAST_DELEGATE_TwoParams(FJY_OnRoomClearChanged, const ULevel* /*RoomLevel*/, bool /*bCleared*/);
+/* 방의 단계 — 차례: Locked → Reward → Open. 전투 방이 아니면 들어가자마자 Open */
+enum class EJY_RoomPhase : uint8
+{
+	/* 싸우는 중 — 출구 문이 잠겨 있다 */
+	Locked,
+
+	/* 방을 깸 — 보상을 받기 전이라 출구 문은 아직 잠겨 있다 */
+	Reward,
+
+	/* 출구 문이 열림 */
+	Open
+};
+
+/* 지금 방의 단계가 바뀜 — 새 방에 들어올 때도 온다 (서버) */
+DECLARE_MULTICAST_DELEGATE_TwoParams(FJY_OnRoomPhaseChanged, const ULevel* /*RoomLevel*/, EJY_RoomPhase /*NewPhase*/);
 
 /* 새 방에 들어옴 — 방 레벨과 그 방의 정보 (서버) */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FJY_OnRoomEntered, const ULevel* /*RoomLevel*/, const UJY_RoomData* /*RoomData*/);
@@ -48,17 +61,20 @@ public:
 	/* 시작 지점 바로 아래 바닥에 캐릭터가 딱 서는 위치 (바닥이 없으면 그대로) */
 	FVector FindStandLocation(const ACharacter* Character, const FVector& StartLocation) const;
 
-	/* 출구 문을 지났다 — 방을 깬 뒤면 다음 칸 방을 켜고 옮김. 마지막 칸이면 로비로 */
+	/* 출구 문을 지났다 — 문이 열린 뒤면 다음 칸 방을 켜고 옮김. 마지막 칸이면 로비로 */
 	void RequestNextRoom();
 
-	/* 지금 방을 깸 — 출구 문이 열린다 */
+	/* 지금 방을 깸 — 보상 단계로 */
 	void ClearCurrentRoom();
 
-	/* 이 방 레벨이 지금 방이고 깬 상태인가 */
-	bool IsRoomCleared(const ULevel* RoomLevel) const;
+	/* 지금 방의 보상이 끝남 (받았거나 줄 것이 없음) — 출구 문이 열린다 */
+	void FinishRoomReward();
 
-	/* 방을 깼거나 새 방에 들어옴 */
-	FJY_OnRoomClearChanged OnRoomClearChanged;
+	/* 이 방 레벨이 지금 방이고 출구 문이 열린 단계인가 */
+	bool IsRoomOpen(const ULevel* RoomLevel) const;
+
+	/* 지금 방의 단계가 바뀜 */
+	FJY_OnRoomPhaseChanged OnRoomPhaseChanged;
 
 	/* 새 방에 들어옴 — 웨이브가 듣고 적을 낸다 */
 	FJY_OnRoomEntered OnRoomEntered;
@@ -70,8 +86,10 @@ private:
 	/* 이번 런의 방 순서를 정한다 — 칸 종류마다 그 종류의 안 나온 방 하나 */
 	void PlanRooms();
 
-	/* 방에 들어옴 — 전투 방이 아니면(상점) 바로 깬 것으로 친다 */
+	/* 방에 들어옴 — 전투 방이 아니면(상점) 바로 문이 열린 단계 */
 	void EnterRoom(const ULevel* RoomLevel, const UJY_RoomData& RoomData);
+
+	void SetRoomPhase(EJY_RoomPhase NewPhase);
 
 	/* 다음 방 레벨이 서버에 다 올라옴 (LoadStreamLevel 완료 콜백) */
 	UFUNCTION()
@@ -106,7 +124,7 @@ private:
 
 	TSoftObjectPtr<UWorld> CurrentRoom;
 
-	bool bCurrentRoomCleared = false;
+	EJY_RoomPhase CurrentRoomPhase = EJY_RoomPhase::Locked;
 
 	/* 이번 런의 방 순서 — 칸 번호마다 하나 (PlanRooms) */
 	UPROPERTY()

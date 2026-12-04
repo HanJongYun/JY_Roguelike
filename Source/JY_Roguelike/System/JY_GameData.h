@@ -18,6 +18,7 @@ class UGameplayEffect;
 class UJY_EnemyDefinition;
 class UJY_BlessingData;
 class UJY_CheatSetData;
+class AJY_Object;
 
 /* 게임 전체가 같이 쓰는 데이터 한 벌 (에셋 DA_JY_GameData) */
 UCLASS(BlueprintType, Const)
@@ -83,6 +84,10 @@ public:
 	/* 모든 축복 — 행동·패시브·Duo (DA_JY_BlessingData). 가진 쪽은 계열·행동·Duo 태그만 들고 수치는 여기서 찾는다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
 	TObjectPtr<const UJY_BlessingData> BlessingData;
+
+	/* 방을 깨면 나타나는 축복 보상 물체 (BP_JY_Reward_Blessing) — 계열은 만들 때 정해 주고, 쓰면 그 계열 3택1이 뜬다 */
+	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
+	TSubclassOf<AJY_Object> BlessingRewardObjectClass;
 
 	/* 치트 묶음 (DA_JY_CheatSetData) — JYCheatSet이 이름으로 찾는다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Cheat")

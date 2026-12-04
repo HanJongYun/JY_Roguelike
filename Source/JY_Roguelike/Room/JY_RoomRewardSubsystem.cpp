@@ -3,11 +3,11 @@
 #include "Blessing/JY_BlessingData.h"
 #include "Object/JY_Object.h"
 #include "Player/JY_PlayerController.h"
-#include "Room/JY_RoomMarker.h"
 #include "System/JY_AssetManager.h"
 #include "System/JY_GameData.h"
-#include "Engine/Level.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "NavigationSystem.h"
 #include "TimerManager.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_RoomRewardSubsystem)
@@ -52,7 +52,7 @@ void UJY_RoomRewardSubsystem::HandleRoomPhaseChanged(const ULevel* RoomLevel, EJ
 		return;
 	}
 
-	if (SpawnBlessingReward(*RoomLevel) == true)
+	if (SpawnBlessingReward() == true)
 		return;
 
 	/*
@@ -75,7 +75,7 @@ void UJY_RoomRewardSubsystem::HandleBlessingChosen(AJY_PlayerController* PlayerC
 }
 
 // [Server]
-bool UJY_RoomRewardSubsystem::SpawnBlessingReward(const ULevel& RoomLevel)
+bool UJY_RoomRewardSubsystem::SpawnBlessingReward()
 {
 	UWorld* World = GetWorld();
 	const AJY_PlayerController* PlayerController = Cast<AJY_PlayerController>(World->GetFirstPlayerController());
@@ -92,7 +92,7 @@ bool UJY_RoomRewardSubsystem::SpawnBlessingReward(const ULevel& RoomLevel)
 
 	FActorSpawnParameters SpawnParameters;
 	SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	const FTransform RewardTransform = FindRewardTransform(RoomLevel);
+	const FTransform RewardTransform(FindRewardLocation(*PlayerController));
 	AJY_Object* SpawnedObject = World->SpawnActor<AJY_Object>(GameData->BlessingRewardObjectClass, RewardTransform, SpawnParameters);
 
 	/* 만든 프레임 안에 정하면 첫 복제에 함께 실려, 클라는 모습 Action을 실행할 때 이미 계열을 안다 */
@@ -128,22 +128,43 @@ FGameplayTag UJY_RoomRewardSubsystem::PickRewardElementTag(const AJY_PlayerContr
 	return ElementTags[PickIndex];
 }
 
+/*
+ * 방을 깬 자리에서 바로 보이게 플레이어 앞에 놓는다 — 고정 지점은 화면 밖일 수 있다.
+ * 앞 자리가 네비메시 밖이거나 사이에 벽이 있으면 발밑에 놓는다
+ */
 // [Server]
-FTransform UJY_RoomRewardSubsystem::FindRewardTransform(const ULevel& RoomLevel) const
+FVector UJY_RoomRewardSubsystem::FindRewardLocation(const AJY_PlayerController& PlayerController) const
 {
-	for (const AActor* Actor : RoomLevel.Actors)
+	const APawn* Pawn = PlayerController.GetPawn();
+	if (Pawn == nullptr)
 	{
-		const AJY_RoomRewardPoint* RewardPoint = Cast<AJY_RoomRewardPoint>(Actor);
-		if (RewardPoint != nullptr)
-			return FTransform(RewardPoint->GetActorRotation(), RewardPoint->GetActorLocation());
+		const UJY_RoomFlowSubsystem* RoomFlow = GetWorld()->GetSubsystem<UJY_RoomFlowSubsystem>();
+		return RoomFlow->GetCurrentRoomStartLocation();
 	}
 
-	/* 보상 지점을 안 놓은 방 — 배치 실수라 드러내고, 받을 수는 있게 시작 지점에 놓는다 */
-	const UObject* LevelOuter = RoomLevel.GetOuter();
-	ensureMsgf(false, TEXT("%s에 AJY_RoomRewardPoint가 없음"), *LevelOuter->GetName());
+	/* 물체 원점은 바닥이다 — 폰 위치(캡슐 가운데)가 아니라 발 위치를 쓴다 */
+	const FVector FeetLocation = Pawn->GetNavAgentLocation();
+	UWorld* World = GetWorld();
+	const UNavigationSystemV1* NavigationSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
 
-	const UJY_RoomFlowSubsystem* RoomFlow = GetWorld()->GetSubsystem<UJY_RoomFlowSubsystem>();
-	return FTransform(RoomFlow->GetCurrentRoomStartLocation());
+	FNavLocation FeetNavLocation;
+	if (NavigationSystem == nullptr || NavigationSystem->ProjectPointToNavigation(FeetLocation, OUT FeetNavLocation) == false)
+		return FeetLocation;
+
+	const UJY_GameData* GameData = UJY_AssetManager::Get().GetGameData();
+	const FVector Forward = Pawn->GetActorForwardVector().GetSafeNormal2D();
+	const FVector FrontLocation = FeetNavLocation.Location + Forward * GameData->RewardSpawnDistance;
+
+	FNavLocation FrontNavLocation;
+	if (NavigationSystem->ProjectPointToNavigation(FrontLocation, OUT FrontNavLocation) == false)
+		return FeetNavLocation.Location;
+
+	/* true = 네비메시 경계(벽)에 막힘 */
+	FVector HitLocation;
+	if (UNavigationSystemV1::NavigationRaycast(World, FeetNavLocation.Location, FrontNavLocation.Location, OUT HitLocation) == true)
+		return FeetNavLocation.Location;
+
+	return FrontNavLocation.Location;
 }
 
 // [Server]

@@ -25,6 +25,9 @@ public:
 	virtual void InteractServer(APawn* User) override;
 	//~End of IJY_InteractableTarget
 
+	/* [Client] 안내문 이름을 바꾼다 — 계열마다 이름이 다른 보상 물체 */
+	void SetDisplayName(const FText& InDisplayName) { DisplayName = InDisplayName; }
+
 private:
 	/* 설정값 — BP 컴포넌트 디테일에서 수정 */
 

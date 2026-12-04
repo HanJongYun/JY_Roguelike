@@ -8,7 +8,6 @@
 
 class AJY_Object;
 class AJY_PlayerController;
-class ULevel;
 
 /* 방을 깨면 보상 물체를 놓고, 보상을 받으면 방 흐름에 알려 출구 문을 연다 (서버) */
 UCLASS()
@@ -31,14 +30,14 @@ private:
 	/* 플레이어가 카드를 골랐다 — 보상 물체로 연 3택1이면 물체를 치우고 문을 연다 */
 	void HandleBlessingChosen(AJY_PlayerController* PlayerController);
 
-	/* 이 방의 축복 보상 물체를 보상 지점에 만든다. 줄 것이 없으면 false */
-	bool SpawnBlessingReward(const ULevel& RoomLevel);
+	/* 축복 보상 물체를 플레이어 앞에 만든다. 줄 것이 없으면 false */
+	bool SpawnBlessingReward();
 
 	/* 이번 보상의 계열 — 낼 카드가 있는 계열 중 무작위. 없으면 빈 태그 */
 	FGameplayTag PickRewardElementTag(const AJY_PlayerController& PlayerController) const;
 
-	/* 방의 보상 지점 (AJY_RoomRewardPoint). 없으면 방 시작 지점 */
-	FTransform FindRewardTransform(const ULevel& RoomLevel) const;
+	/* 보상이 놓일 곳 — 플레이어 앞 바닥. 앞이 벽이면 플레이어 발밑 */
+	FVector FindRewardLocation(const AJY_PlayerController& PlayerController) const;
 
 	void FinishRoomReward();
 

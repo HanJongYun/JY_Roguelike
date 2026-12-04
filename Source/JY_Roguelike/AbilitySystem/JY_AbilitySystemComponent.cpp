@@ -135,3 +135,12 @@ void UJY_AbilitySystemComponent::ProcessAbilityInput(float DeltaTime, bool bGame
 	InputPressedSpecHandles.Reset();
 	InputReleasedSpecHandles.Reset();
 }
+
+// [OwnClient]
+/* 어빌리티 스펙은 소유 클라에만 복제된다 — 서버는 이 함수가 안 불린다 */
+void UJY_AbilitySystemComponent::OnRep_ActivateAbilities() //override
+{
+	Super::OnRep_ActivateAbilities();
+
+	OnAbilitiesReplicated.Broadcast();
+}

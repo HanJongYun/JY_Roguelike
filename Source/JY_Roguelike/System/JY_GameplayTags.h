@@ -11,6 +11,9 @@ namespace JYGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_MetaValue);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(SetByCaller_Cooldown);
 
+	/* Cooldown — 쿨타임 중 붙는 태그의 뿌리 (하위는 Cooldown.Skill.* — DefaultGameplayTags.ini) */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Cooldown);
+
 	/* Service — 상호작용 대상이 제공하는 서비스 */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Service_MetaAltar);
 

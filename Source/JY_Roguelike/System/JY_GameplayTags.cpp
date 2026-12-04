@@ -8,6 +8,9 @@ namespace JYGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(SetByCaller_MetaValue, "SetByCaller.MetaValue", "메타 강화 효과 크기 = 단계 × 단계당 값.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(SetByCaller_Cooldown,  "SetByCaller.Cooldown",  "쿨타임 길이(초). 스킬 쿨타임 GE 길이.");
 
+	/* Cooldown */
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Cooldown,              "Cooldown",              "쿨타임 태그의 뿌리. HUD 스킬 바가 이 태그 하나로 모든 쿨타임 변화를 듣는다.");
+
 	/* Service — 새 서비스(상점·축복 NPC)는 새 태그 1줄 */
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Service_MetaAltar,     "Service.MetaAltar",     "메타 강화 구매·환불을 받는 제단.");
 

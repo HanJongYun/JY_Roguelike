@@ -170,6 +170,9 @@ public:
 	/* 태그로 Duo 줄 찾기. 없으면 nullptr */
 	const FJY_DuoBlessingEntry* FindDuo(const FGameplayTag& DuoTag) const;
 
+	/* 계열 색 (스킬 칸 테두리 등 UI 표시용). 없는 계열이면 흰색 */
+	FLinearColor GetElementColor(const FGameplayTag& ElementTag) const;
+
 public:
 	/* 설정값 — DA_JY_BlessingData */
 
@@ -184,6 +187,10 @@ public:
 	/* Duo 축복 목록 */
 	UPROPERTY(EditDefaultsOnly, Category = "Blessing", Meta = (TitleProperty = "DuoTag"))
 	TArray<FJY_DuoBlessingEntry> Duos;
+
+	/* 계열 (Element.*) → UI에서 그 계열을 나타내는 색 */
+	UPROPERTY(EditDefaultsOnly, Category = "Element", Meta = (Categories = "Element"))
+	TMap<FGameplayTag, FLinearColor> ElementColors;
 
 	/* 3택1 카드 글자 틀 — 수치·이름은 코드가 채운다 */
 

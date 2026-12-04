@@ -28,3 +28,10 @@ const FJY_DuoBlessingEntry* UJY_BlessingData::FindDuo(const FGameplayTag& DuoTag
 	};
 	return Duos.FindByPredicate(IsSameDuo);
 }
+
+FLinearColor UJY_BlessingData::GetElementColor(const FGameplayTag& ElementTag) const
+{
+	const FLinearColor* ElementColor = ElementColors.Find(ElementTag);
+	ensureMsgf(ElementColor != nullptr, TEXT("DA_JY_BlessingData ElementColors에 %s 색이 없음"), *ElementTag.ToString());
+	return ElementColor != nullptr ? *ElementColor : FLinearColor::White;
+}

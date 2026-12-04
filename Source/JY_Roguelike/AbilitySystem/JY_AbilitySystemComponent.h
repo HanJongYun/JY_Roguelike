@@ -16,6 +16,7 @@ public:
 public:
 	virtual void AbilitySpecInputPressed(FGameplayAbilitySpec& Spec) override;
 	virtual void AbilitySpecInputReleased(FGameplayAbilitySpec& Spec) override;
+	virtual void OnRep_ActivateAbilities() override;
 
 public:
 	/* 이 입력 태그를 가진 어빌리티를 눌림·누름 목록에 넣기 */
@@ -30,6 +31,12 @@ public:
 private:
 	/* 실행 중 어빌리티에 누름·뗌 복제 이벤트 내기 */
 	void InvokeInputEventIfActive(FGameplayAbilitySpec& Spec, EAbilityGenericReplicatedEvent::Type EventType);
+
+public:
+	/* 델리게이트 */
+
+	/* [OwnClient] 가진 어빌리티 목록이 복제로 바뀜 — HUD 스킬 바가 칸을 다시 채운다 */
+	FSimpleMulticastDelegate OnAbilitiesReplicated;
 
 private:
 	/* 이번 프레임에 눌린 어빌리티 */

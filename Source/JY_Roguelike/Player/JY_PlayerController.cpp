@@ -10,6 +10,7 @@
 #include "DrawDebugHelpers.h"
 #include "InputMappingContext.h"
 #include "UI/JY_UIManagerSubsystem.h"
+#include "UI/ViewModels/JY_SkillBarViewModel.h"
 #include "UI/ViewModels/JY_StatsViewModel.h"
 #include "UI/ViewModels/JY_ProgressViewModel.h"
 #include "UI/ViewModels/JY_MetaUpgradeViewModel.h"
@@ -63,6 +64,9 @@ void AJY_PlayerController::InitializeLocalUI()
 
 	UJY_StatsViewModel* StatsViewModel = UIManager->GetOrCreateViewModel<UJY_StatsViewModel>();
 	StatsViewModel->BindAbilitySystem(JYPlayerState->GetJYAbilitySystemComponent());
+
+	UJY_SkillBarViewModel* SkillBarViewModel = UIManager->GetOrCreateViewModel<UJY_SkillBarViewModel>();
+	SkillBarViewModel->BindAbilitySystem(JYPlayerState->GetJYAbilitySystemComponent());
 
 	UJY_ProgressViewModel* ProgressViewModel = UIManager->GetOrCreateViewModel<UJY_ProgressViewModel>();
 	ProgressViewModel->BindPlayerState(JYPlayerState);

@@ -163,8 +163,8 @@ $\color{#A371F7}{\textbf{\textsf{캡슐을 놓지 않는 경우}}}$
 | ![타이틀](Docs/Gifs/ui_01_title.gif) | ![로비 도착 배너](Docs/Gifs/ui_02_lobby_banner.gif) |
 | **정지 메뉴** | **영혼의 제단 (메타 강화)** |
 | ![정지 메뉴](Docs/Gifs/ui_03_pause_menu.gif) | ![영혼의 제단](Docs/Gifs/ui_04_soul_altar.gif) |
-| **기록판** | |
-| ![기록판](Docs/Gifs/ui_05_record_board.gif) | |
+| **기록판** | **축복 선택** |
+| ![기록판](Docs/Gifs/ui_05_record_board.gif) | ![축복 선택](Docs/Gifs/ui_06_blessing_select.gif) |
 
 </details>
 

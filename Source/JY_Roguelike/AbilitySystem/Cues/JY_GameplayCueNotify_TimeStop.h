@@ -4,24 +4,30 @@
 #include "GameplayCueNotify_Static.h"
 #include "JY_GameplayCueNotify_TimeStop.generated.h"
 
-/* 시간 멈춤 동안 — 화면 회색 + Mass 적 모션 느리게. 적 시간 배율은 큐 크기(RawMagnitude). 태그는 GCN_JY_TimeStop BP에서 */
+class AJY_PlayerCameraManager;
+class UCameraModifier;
+
+/* 시간 멈춤 동안 내 화면 연출 — 카메라 연출 하나를 켜고 끈다. 태그는 GCN_JY_TimeStop BP에서 */
 UCLASS(Abstract)
 class UJY_GameplayCueNotify_TimeStop : public UGameplayCueNotify_Static
 {
 	GENERATED_BODY()
 
 public:
+	UJY_GameplayCueNotify_TimeStop();
+
+public:
 	virtual bool OnActive_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const override;
 	virtual bool OnRemove_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const override;
 
 private:
-	/* 대상(플레이어)의 카메라 채도 덮어쓰기 — bGray가 거짓이면 원래대로 */
-	void SetScreenGray(AActor* MyTarget, bool bGray) const;
+	/* 대상(내 캐릭터)을 조종하는 플레이어의 카메라. 남의 캐릭터면 nullptr */
+	static AJY_PlayerCameraManager* FindCameraManager(AActor* MyTarget);
 
 protected:
 	/* 설정값 — GCN_JY_TimeStop */
 
-	/* 멈춘 동안 화면 채도 (0 = 완전 회색) */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|TimeStop", Meta = (ClampMin = "0", ClampMax = "1"))
-	float ScreenSaturation = 0.1f;
+	/* 멈춘 동안 켤 카메라 연출 */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|TimeStop")
+	TSubclassOf<UCameraModifier> CameraEffect;
 };

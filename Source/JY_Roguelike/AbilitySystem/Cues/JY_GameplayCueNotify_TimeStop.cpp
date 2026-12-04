@@ -1,39 +1,48 @@
 #include "AbilitySystem/Cues/JY_GameplayCueNotify_TimeStop.h"
-#include "Mass/Core/JY_MassEnemySubsystem.h"
-#include "Camera/CameraComponent.h"
+#include "Camera/JY_CameraModifier_TimeStop.h"
+#include "Camera/JY_PlayerCameraManager.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_GameplayCueNotify_TimeStop)
 
-// [OwnClient] 큐는 데디 서버에서 안 돈다 — 서버 적 이동은 GA가 따로 늦춘다
+UJY_GameplayCueNotify_TimeStop::UJY_GameplayCueNotify_TimeStop()
+{
+	CameraEffect = UJY_CameraModifier_TimeStop::StaticClass();
+}
+
+// [OwnClient] 시간 멈춤 노티파이 구간이 복제 없이 바로 붙인다 (UJY_AnimNotifyState_TimeStop)
 bool UJY_GameplayCueNotify_TimeStop::OnActive_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const //override
 {
-	UWorld* World = MyTarget->GetWorld();
-	UJY_MassEnemySubsystem* MassEnemySubsystem = World->GetSubsystem<UJY_MassEnemySubsystem>();
-	MassEnemySubsystem->SetEnemyTimeScale(Parameters.RawMagnitude);
+	AJY_PlayerCameraManager* CameraManager = FindCameraManager(MyTarget);
+	if (CameraManager == nullptr)
+		return false;
 
-	SetScreenGray(MyTarget, true);
+	CameraManager->AddCameraEffect(CameraEffect);
 	return true;
 }
 
 // [OwnClient]
 bool UJY_GameplayCueNotify_TimeStop::OnRemove_Implementation(AActor* MyTarget, const FGameplayCueParameters& Parameters) const //override
 {
-	UWorld* World = MyTarget->GetWorld();
-	UJY_MassEnemySubsystem* MassEnemySubsystem = World->GetSubsystem<UJY_MassEnemySubsystem>();
-	MassEnemySubsystem->SetEnemyTimeScale(1.0f);
+	AJY_PlayerCameraManager* CameraManager = FindCameraManager(MyTarget);
+	if (CameraManager == nullptr)
+		return false;
 
-	SetScreenGray(MyTarget, false);
+	CameraManager->RemoveCameraEffect(CameraEffect);
 	return true;
 }
 
 // [OwnClient]
-void UJY_GameplayCueNotify_TimeStop::SetScreenGray(AActor* MyTarget, bool bGray) const
+AJY_PlayerCameraManager* UJY_GameplayCueNotify_TimeStop::FindCameraManager(AActor* MyTarget)
 {
-	UCameraComponent* CameraComponent = MyTarget->FindComponentByClass<UCameraComponent>();
-	if (CameraComponent == nullptr)
-		return;
+	const APawn* TargetPawn = Cast<APawn>(MyTarget);
+	if (TargetPawn == nullptr)
+		return nullptr;
 
-	FPostProcessSettings& PostProcessSettings = CameraComponent->PostProcessSettings;
-	PostProcessSettings.bOverride_ColorSaturation = bGray;
-	PostProcessSettings.ColorSaturation = FVector4(ScreenSaturation, ScreenSaturation, ScreenSaturation, 1.0f);
+	const APlayerController* PlayerController = Cast<APlayerController>(TargetPawn->GetController());
+	if (PlayerController == nullptr || PlayerController->IsLocalController() == false)
+		return nullptr;
+
+	return Cast<AJY_PlayerCameraManager>(PlayerController->PlayerCameraManager);
 }

@@ -2,6 +2,7 @@
 #include "Player/JY_PlayerState.h"
 #include "Player/JY_CheatManager.h"
 #include "Camera/JY_CameraOcclusionFadeComponent.h"
+#include "Camera/JY_PlayerCameraManager.h"
 #include "AbilitySystem/JY_AbilitySystemComponent.h"
 #include "System/JY_GameMode.h"
 #include "EnhancedInputSubsystems.h"
@@ -24,6 +25,7 @@ AJY_PlayerController::AJY_PlayerController()
 {
 	CameraOcclusionFadeComponent = CreateDefaultSubobject<UJY_CameraOcclusionFadeComponent>(TEXT("CameraOcclusionFade"));
 	CheatClass = UJY_CheatManager::StaticClass();
+	PlayerCameraManagerClass = AJY_PlayerCameraManager::StaticClass();
 }
 
 /* 서버·혼자 플레이는 BeginPlay 때 PlayerState가 이미 있어 OnRep이 안 온다 → 여기서 연결 */

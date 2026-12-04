@@ -48,6 +48,9 @@ protected:
 	/* [Server] [OwnClient] 모양 안 적 판정 — 서버는 피해·밀기·피격 연출, 조종 클라는 맞으면 화면만 흔듦. ActionMultiplier = 행동 배율(만분율), ActionTag = 행동(Skill.*), KnockbackForce·KnockbackLiftForce = Mass 적을 밀고 띄우는 힘 */
 	void ApplyHitInShape(const FJY_HitShape& Shape, const FTransform& Origin, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection = FVector::ZeroVector) const;
 
+	/* [Server] [OwnClient] 이미 정한 적들에게 타격 — ApplyHitInShape에서 찾기만 뺀 것 (발도는 미리 확정한 적을 하나씩). OriginLocation = 밀기 방향 기준 */
+	void ApplyHitToTargets(TConstArrayView<FJY_CombatTarget> Targets, const FVector& OriginLocation, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection = FVector::ZeroVector) const;
+
 	/* [Server] 맞힘 자리 아래 바닥에 물체들(내려찍기 영역 등)을 놓고 발동 — 이 행동 축복의 속성·상태이상을 물체에 넘긴다 */
 	void SpawnHitActors(const TArray<TSubclassOf<AJY_Object>>& ActorClasses, const FGameplayTag& ActionTag, const FVector& Location) const;
 

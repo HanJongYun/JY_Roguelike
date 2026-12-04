@@ -19,6 +19,7 @@ class UJY_InteractionComponent;
 class UJY_HitReactionComponent;
 class UJY_SkillLoadoutComponent;
 class UJY_OwnedBlessingComponent;
+class UJY_AfterImageComponent;
 struct FInputActionValue;
 
 /* 쿼터뷰 카메라로 움직이는 플레이어 캐릭터 */
@@ -70,6 +71,9 @@ protected:
 	/* 이동 입력·이동·캡슐 충돌 정지 */
 	void DisableMovementAndCollision();
 
+	/* [임시] 마우스 휠로 카메라 거리 조절. 휠 위 = 가까이, 휠 아래 = 멀리 */
+	void ZoomCamera(FKey Key);
+
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "JY|Camera", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<USpringArmComponent> CameraBoom;
@@ -97,6 +101,10 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "JY|Blessing", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UJY_OwnedBlessingComponent> OwnedBlessingComponent;
 
+	/* 돌진 잔상 — 몽타주의 JY After Image 노티파이 구간이 켠다 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "JY|Animation", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UJY_AfterImageComponent> AfterImageComponent;
+
 	/* 손에 든 무기 외형. 메시 에셋은 BP_JY_Character에서 지정 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "JY|Weapon", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UStaticMeshComponent> WeaponMesh;
@@ -114,7 +122,18 @@ private:
 
 	/* 캐릭터와 카메라 사이 거리 */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Camera")
-	float CameraBoomLength = 1400.0f;
+	float CameraBoomLength = 1300.0f;
+
+	/* [임시] 휠 한 칸당 카메라 거리 변화량 */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|Camera")
+	float CameraZoomStep = 100.0f;
+
+	/* [임시] 휠 줌 최소·최대 거리 */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|Camera")
+	float CameraZoomMin = 400.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "JY|Camera")
+	float CameraZoomMax = 3000.0f;
 
 	/* 무기를 붙일 캐릭터 메시 소켓 (weapon_r 뼈) */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Weapon")

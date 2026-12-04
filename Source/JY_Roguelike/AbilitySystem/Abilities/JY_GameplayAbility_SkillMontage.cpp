@@ -77,6 +77,12 @@ FJY_HitShape UJY_GameplayAbility_SkillMontage::MakeHitShapeForEvent(int32 EventI
 // [Server] [OwnClient]
 void UJY_GameplayAbility_SkillMontage::OnHitEvent(FGameplayEventData Payload)
 {
+	OnSkillHit();
+}
+
+// [Server] [OwnClient]
+void UJY_GameplayAbility_SkillMontage::OnSkillHit()
+{
 	FTransform HitOrigin = GetAvatarHitOrigin();
 	const FJY_HitShape EventShape = MakeHitShapeForEvent(HitEventIndex, OUT HitOrigin);
 	++HitEventIndex;

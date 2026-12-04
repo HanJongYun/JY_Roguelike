@@ -7,6 +7,7 @@
 #include "Combat/JY_HitReactionComponent.h"
 #include "Skill/JY_SkillLoadoutComponent.h"
 #include "Blessing/JY_OwnedBlessingComponent.h"
+#include "Animation/JY_AfterImageComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -69,6 +70,7 @@ AJY_Character::AJY_Character()
 	HitReactionComponent = CreateDefaultSubobject<UJY_HitReactionComponent>(TEXT("HitReactionComponent"));
 	SkillLoadoutComponent = CreateDefaultSubobject<UJY_SkillLoadoutComponent>(TEXT("SkillLoadoutComponent"));
 	OwnedBlessingComponent = CreateDefaultSubobject<UJY_OwnedBlessingComponent>(TEXT("OwnedBlessingComponent"));
+	AfterImageComponent = CreateDefaultSubobject<UJY_AfterImageComponent>(TEXT("AfterImageComponent"));
 	HealthComponent->OnDeathStarted.AddDynamic(this, &ThisClass::OnDeathStarted);
 
 	/* 외형 전용 — 판정은 따로 한다 */
@@ -179,6 +181,10 @@ void AJY_Character::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
+	/* [임시] 입력 에셋 없이 키 직접 바인딩. 정식화 때 InputConfig 태그로 옮긴다 */
+	PlayerInputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &ThisClass::ZoomCamera);
+	PlayerInputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &ThisClass::ZoomCamera);
+
 	if (ensureMsgf(InputConfig != nullptr, TEXT("%s에 InputConfig가 없음"), *GetNameSafe(this)) == false)
 		return;
 
@@ -187,6 +193,13 @@ void AJY_Character::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	JYInputComponent->BindNativeAction(InputConfig, JYGameplayTags::InputTag_Move, ETriggerEvent::Triggered, this, &ThisClass::Move);
 	JYInputComponent->BindNativeAction(InputConfig, JYGameplayTags::InputTag_Interact, ETriggerEvent::Started, this, &ThisClass::Interact);
 	JYInputComponent->BindAbilityActions(InputConfig, this, &ThisClass::Input_AbilityInputTagPressed, &ThisClass::Input_AbilityInputTagReleased);
+}
+
+// [OwnClient] [임시] 카메라는 로컬 연출이라 복제 없음
+void AJY_Character::ZoomCamera(FKey Key)
+{
+	const float Direction = (Key == EKeys::MouseScrollUp) ? -1.0f : 1.0f;
+	CameraBoom->TargetArmLength = FMath::Clamp(CameraBoom->TargetArmLength + Direction * CameraZoomStep, CameraZoomMin, CameraZoomMax);
 }
 
 // [OwnClient]

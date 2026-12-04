@@ -79,7 +79,6 @@ void UJY_GameplayAbility::FaceDirection(const FVector& Direction) const
 }
 
 // [Server] [OwnClient]
-/* 서버 확인을 기다리면 왕복 지연만큼 늦어 조종 클라는 같은 판정을 미리 돌려 화면만 흔든다. 밀기 방향 = 판정 원점 → 대상 */
 void UJY_GameplayAbility::ApplyHitInShape(const FJY_HitShape& Shape, const FTransform& Origin, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection) const
 {
 	AActor* AvatarActor = GetAvatarActorFromActorInfo();
@@ -88,9 +87,19 @@ void UJY_GameplayAbility::ApplyHitInShape(const FJY_HitShape& Shape, const FTran
 	TArray<FJY_CombatTarget> Targets;
 	CombatQuery->FindTargets(Shape, Origin, AvatarActor, OUT Targets);
 
+	const FVector OriginLocation = Origin.GetLocation();
+	ApplyHitToTargets(Targets, OriginLocation, ActionMultiplier, ActionTag, KnockbackSpeed, KnockbackForce, KnockbackLiftForce, HitCueTag, HitCameraShake, ObjectPushDirection);
+}
+
+// [Server] [OwnClient]
+/* 서버 확인을 기다리면 왕복 지연만큼 늦어 조종 클라는 같은 판정을 미리 돌려 화면만 흔든다. 밀기 방향 = 판정 원점 → 대상 */
+void UJY_GameplayAbility::ApplyHitToTargets(TConstArrayView<FJY_CombatTarget> Targets, const FVector& OriginLocation, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection) const
+{
 	if (Targets.Num() == 0)
 		return;
 
+	AActor* AvatarActor = GetAvatarActorFromActorInfo();
+	const UJY_CombatQuerySubsystem* CombatQuery = GetWorld()->GetSubsystem<UJY_CombatQuerySubsystem>();
 	const FJY_BlessingEntry* ActionBlessing = FindActionBlessing(ActionTag);
 
 	/* 화면 흔들림과 같은 순간 — 서버 답을 기다리면 늦다 */
@@ -116,7 +125,6 @@ void UJY_GameplayAbility::ApplyHitInShape(const FJY_HitShape& Shape, const FTran
 			StatusTag = ActionBlessing->StatusTag;
 		}
 
-		const FVector OriginLocation = Origin.GetLocation();
 		for (const FJY_CombatTarget& Target : Targets)
 		{
 			const FVector ToTarget = Target.Location - OriginLocation;

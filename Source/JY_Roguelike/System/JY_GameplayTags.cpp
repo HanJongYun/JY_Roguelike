@@ -47,8 +47,7 @@ namespace JYGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_Hit,         "Event.Skill.Hit",         "스킬 타격 시점.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_DiveStart,   "Event.Skill.DiveStart",   "공중 내려찍기 하강 시작.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_SlamPose,    "Event.Skill.SlamPose",    "내려찍기 칼이 땅을 치는 순간 — 착지에 맞춰 재생 속도를 정하는 기준 시각.");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_TimeStop_Start, "Event.Skill.TimeStop.Start", "발도 돌진 끝 — 적 시간이 거의 멈춤.");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_TimeStop_End,   "Event.Skill.TimeStop.End",   "칼 넣는 순간 — 적 시간이 돌아옴 (일제히 베임).");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Skill_TargetLock,  "Event.Skill.TargetLock",  "발도 — 이번에 벨 적을 확정하는 순간.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Interact,          "Event.Interact",          "E키 상호작용 — 대상 액터를 실어 상호작용 GA를 발동.");
 
 	/* State */

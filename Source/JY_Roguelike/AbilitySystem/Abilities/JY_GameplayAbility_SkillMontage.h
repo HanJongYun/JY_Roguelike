@@ -22,6 +22,9 @@ protected:
 	/* [Server] [OwnClient] 방향이 정해지고 몽타주를 틀기 직전 */
 	virtual void OnSkillStarted();
 
+	/* [Server] [OwnClient] 타격 노티파이 (Event.Skill.Hit) — 기본은 이번 순서 모양 안 적을 한 번에 */
+	virtual void OnSkillHit();
+
 private:
 	/* [Server] [OwnClient] 방향 도착 — 비용·몸 돌리기·몽타주 */
 	UFUNCTION()

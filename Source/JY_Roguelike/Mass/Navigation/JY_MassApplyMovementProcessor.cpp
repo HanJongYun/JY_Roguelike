@@ -118,11 +118,7 @@ void UJY_MassApplyMovementProcessor::Execute(FMassEntityManager& EntityManager, 
 	{
 		const UJY_MassEnemySubsystem& MassEnemySubsystem = ChunkContext.GetSubsystemChecked<UJY_MassEnemySubsystem>();
 
-		/* 발도 시간 멈춤 — 적만 느리게 (전체 시간을 늦추면 플레이어 동작·타이머까지 느려진다) */
-		const float DeltaSeconds = FrameSeconds * MassEnemySubsystem.GetEnemyTimeScale();
-		if (DeltaSeconds <= 0.0f)
-			return;
-
+		const float DeltaSeconds = FrameSeconds;
 		const ARecastNavMesh* NavMesh = MassEnemySubsystem.GetNavMesh();
 		if (NavMesh == nullptr)
 			return;

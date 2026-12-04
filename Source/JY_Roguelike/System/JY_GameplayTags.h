@@ -50,8 +50,7 @@ namespace JYGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_Hit);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_DiveStart);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_SlamPose);
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_TimeStop_Start);
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_TimeStop_End);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Skill_TargetLock);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Interact);
 
 	/* State — 어빌리티가 실행 중에 붙이는 태그 */

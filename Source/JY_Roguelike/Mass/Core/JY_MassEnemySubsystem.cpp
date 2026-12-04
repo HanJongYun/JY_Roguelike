@@ -674,38 +674,12 @@ void UJY_MassEnemySubsystem::RestartEnemyAnimation(FMassEntityHandle Entity, con
 	}
 }
 
-// [Server] [OwnClient]
-/* 서버는 이동 시간에 곱하고(UJY_MassApplyMovementProcessor), 클라는 모션만 늦춘다 — 위치는 서버가 늦게 움직인 그대로 복제된다 */
-void UJY_MassEnemySubsystem::SetEnemyTimeScale(float TimeScale)
-{
-	EnemyTimeScale = TimeScale;
-
-	if (GetWorld()->GetNetMode() == NM_DedicatedServer)
-		return;
-
-	SetAllEnemyAnimPlayRate();
-}
-
 // [OwnClient]
-/* 전체 배율(발도 시간 멈춤) × 적마다 걸린 상태의 배율(얼음 = 0) */
+/* 적마다 걸린 상태의 배율(얼음 = 0). 발도 시간 멈춤은 전체 시간이라 재생기가 따로 늦춘다(AnimSequenceTransformProviderData.cpp:617) */
 float UJY_MassEnemySubsystem::ComputeEnemyAnimPlayRate(uint8 StatusFlags) const
 {
 	const UJY_StatusEffectData* StatusEffectData = UJY_AssetManager::Get().GetStatusEffectData();
-	return EnemyTimeScale * StatusEffectData->ComputeMassTimeScale(StatusFlags);
-}
-
-// [OwnClient]
-void UJY_MassEnemySubsystem::SetAllEnemyAnimPlayRate()
-{
-	FMassEntityManager& EntityManager = GetEntityManager();
-	for (const TPair<int32, FMassEntityHandle>& ReplicatedEntity : EntityByReplicationID)
-	{
-		const FJY_EnemyVisualFragment* Visual = EntityManager.GetFragmentDataPtr<FJY_EnemyVisualFragment>(ReplicatedEntity.Value);
-		if (Visual == nullptr)
-			continue;
-
-		SetEnemyAnimPlayRate(ReplicatedEntity.Value, ComputeEnemyAnimPlayRate(Visual->StatusFlags));
-	}
+	return StatusEffectData->ComputeMassTimeScale(StatusFlags);
 }
 
 /* 엔진 재생기의 재생 속도 바꾸기는 지금 재생 위치를 지킨다 (AnimSequenceTransformProviderData.h:400 SetPlayRate). 화면에 아직 안 그려진 적은 트랙이 없어 아무 일도 없다 */

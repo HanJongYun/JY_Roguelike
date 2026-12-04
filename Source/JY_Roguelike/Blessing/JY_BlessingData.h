@@ -6,6 +6,7 @@
 #include "JY_BlessingData.generated.h"
 
 class UNiagaraSystem;
+class AJY_Object;
 
 /* 행동 축복 한 레벨의 수치 */
 USTRUCT(BlueprintType)
@@ -64,6 +65,14 @@ struct FJY_BlessingEntry
 	/* 맞힐 때 공격자에게 보내는 이벤트 (번개 튕김 GA 발동 등, 비우면 안 보냄) */
 	UPROPERTY(EditDefaultsOnly, Category = "Effect", Meta = (Categories = "Event"))
 	FGameplayTag HitEventTag;
+
+	/* 스킬이 물체를 놓을 때 더 놓을 물체 (화살비 마지막 폭발·화염지대 등) — 스킬 줄 HitSpawnActors와 함께 놓인다 */
+	UPROPERTY(EditDefaultsOnly, Category = "Spawn")
+	TArray<TSubclassOf<AJY_Object>> HitSpawnActors;
+
+	/* 맞은 적마다 그 자리 바닥에 놓을 물체 (발도 폭발 등, 비우면 안 놓음) */
+	UPROPERTY(EditDefaultsOnly, Category = "Spawn")
+	TArray<TSubclassOf<AJY_Object>> TargetSpawnActors;
 };
 
 /* 패시브 축복 한 레벨의 수치 */

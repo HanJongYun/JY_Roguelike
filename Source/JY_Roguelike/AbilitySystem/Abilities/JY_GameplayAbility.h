@@ -51,7 +51,7 @@ protected:
 	/* [Server] [OwnClient] 이미 정한 적들에게 타격 — ApplyHitInShape에서 찾기만 뺀 것 (발도는 미리 확정한 적을 하나씩). OriginLocation = 밀기 방향 기준 */
 	void ApplyHitToTargets(TConstArrayView<FJY_CombatTarget> Targets, const FVector& OriginLocation, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection = FVector::ZeroVector) const;
 
-	/* [Server] 맞힘 자리 아래 바닥에 물체들(내려찍기 영역 등)을 놓고 발동 — 이 행동 축복의 속성·상태이상을 물체에 넘긴다 */
+	/* [Server] 맞힘 자리 아래 바닥에 스킬 줄 물체 + 이 행동 축복이 더하는 물체를 놓고 발동 */
 	void SpawnHitActors(const TArray<TSubclassOf<AJY_Object>>& ActorClasses, const FGameplayTag& ActionTag, const FVector& Location) const;
 
 	/* [Server] [OwnClient] 몽타주 재생 — 끝나면 어빌리티 정상 종료, 끊기면 취소 종료 */
@@ -67,6 +67,9 @@ private:
 
 	/* [OwnClient] 축복의 맞힘 이벤트를 나에게 보냄 — 맞은 자리들을 실어 (번개 튕김 GA) */
 	void SendBlessingHitEvent(const FJY_BlessingEntry& ActionBlessing, TConstArrayView<FJY_CombatTarget> Targets) const;
+
+	/* [Server] 자리 아래 바닥에 물체들을 놓고 발동 — 축복의 속성·상태이상을 물체에 넘긴다 (ActionBlessing이 없으면 속성 없음) */
+	void PlaceObjects(TConstArrayView<TSubclassOf<AJY_Object>> ActorClasses, const FJY_BlessingEntry* ActionBlessing, const FVector& Location) const;
 
 	UFUNCTION()
 	void OnMontageEnded();

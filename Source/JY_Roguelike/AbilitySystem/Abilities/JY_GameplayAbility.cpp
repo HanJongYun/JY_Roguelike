@@ -142,6 +142,12 @@ void UJY_GameplayAbility::ApplyHitToTargets(TConstArrayView<FJY_CombatTarget> Ta
 			HitPayload.Instigator = AvatarActor;
 			HitPayload.ObjectPushDirection = ObjectPushDirection;
 			CombatQuery->ApplyHit(Target, HitPayload);
+
+			/* 축복이 맞은 적마다 더 놓는 물체 (불꽃 발도 폭발) */
+			if (ActionBlessing != nullptr)
+			{
+				PlaceObjects(ActionBlessing->TargetSpawnActors, ActionBlessing, Target.Location);
+			}
 		}
 	}
 
@@ -196,16 +202,30 @@ void UJY_GameplayAbility::SendBlessingHitEvent(const FJY_BlessingEntry& ActionBl
 }
 
 // [Server]
-/* 판정 원점은 몸 높이라 아래로 바닥을 찾아 놓는다 (화살비 지점·내려찍기 착지 공용) */
+/* 화살비 지점·내려찍기 착지 공용 */
 void UJY_GameplayAbility::SpawnHitActors(const TArray<TSubclassOf<AJY_Object>>& ActorClasses, const FGameplayTag& ActionTag, const FVector& Location) const
 {
-	if (CurrentActorInfo->IsNetAuthority() == false || ActorClasses.IsEmpty() == true)
+	if (CurrentActorInfo->IsNetAuthority() == false)
 		return;
 
-	/* 속성별 모습·상태이상은 물체의 Action이 정한다 — 스킬은 무엇을 놓을지만 안다 */
+	/* 스킬 줄 = 축복 없는 기본, 축복 줄 = 그 축복이 더하는 것 — 축복 전용 물체가 기본 스킬에 나오지 않게 */
+	const FJY_BlessingEntry* ActionBlessing = FindActionBlessing(ActionTag);
+	PlaceObjects(ActorClasses, ActionBlessing, Location);
+	if (ActionBlessing != nullptr)
+	{
+		PlaceObjects(ActionBlessing->HitSpawnActors, ActionBlessing, Location);
+	}
+}
+
+// [Server]
+/* 판정 원점은 몸 높이라 아래로 바닥을 찾아 놓는다. 속성별 모습·상태이상은 물체의 Action이 정한다 — 스킬은 무엇을 놓을지만 안다 */
+void UJY_GameplayAbility::PlaceObjects(TConstArrayView<TSubclassOf<AJY_Object>> ActorClasses, const FJY_BlessingEntry* ActionBlessing, const FVector& Location) const
+{
+	if (ActorClasses.IsEmpty() == true)
+		return;
+
 	FGameplayTag ElementTag;
 	FGameplayTag StatusTag;
-	const FJY_BlessingEntry* ActionBlessing = FindActionBlessing(ActionTag);
 	if (ActionBlessing != nullptr)
 	{
 		ElementTag = ActionBlessing->ElementTag;

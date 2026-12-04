@@ -1,7 +1,5 @@
 #include "Object/Actions/JY_ElementLookAction.h"
 #include "Object/JY_Object.h"
-#include "Components/DecalComponent.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "NiagaraComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_ElementLookAction)
@@ -12,14 +10,6 @@ void UJY_ElementLookAction::OnClientEnter(AJY_Object* Object, bool bCatchUp) //o
 {
 	const FJY_ElementLook* ElementLook = ElementLooks.Find(Object->GetElementTag());
 	const FJY_ElementLook& Look = ElementLook != nullptr ? *ElementLook : DefaultLook;
-
-	UDecalComponent* RingPart = FindPart<UDecalComponent>(Object, RingPartTag);
-	if (RingPart != nullptr)
-	{
-		UMaterialInstanceDynamic* RingMaterial = RingPart->CreateDynamicMaterialInstance();
-		RingMaterial->SetVectorParameterValue(ColorParameterName, Look.RingColor);
-	}
-
 	if (Look.EffectPartTag.IsNone() == true)
 		return;
 

@@ -61,10 +61,6 @@ struct FJY_SkillEntry
 	UPROPERTY(EditDefaultsOnly, Category = "Hit")
 	TArray<TSubclassOf<AJY_Object>> HitSpawnActors;
 
-	/* 적마다 맞힌 자리 바닥에 놓을 물체 (발도 낙인 폭발 등, 비우면 안 놓음) — 적을 하나씩 베는 스킬만 쓴다 */
-	UPROPERTY(EditDefaultsOnly, Category = "Hit")
-	TArray<TSubclassOf<AJY_Object>> TargetSpawnActors;
-
 	UPROPERTY(EditDefaultsOnly)
 	FText DisplayName;
 

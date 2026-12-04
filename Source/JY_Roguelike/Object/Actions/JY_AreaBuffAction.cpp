@@ -1,6 +1,8 @@
 #include "Object/Actions/JY_AreaBuffAction.h"
 #include "Object/JY_Object.h"
 #include "Combat/JY_CombatQuerySubsystem.h"
+#include "Components/DecalComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "GameplayEffect.h"
@@ -24,6 +26,32 @@ void UJY_AreaBuffAction::OnServerExit(AJY_Object* Object) //override
 {
 	GetWorld()->GetTimerManager().ClearTimer(CheckTimerHandle);
 	RemoveAllBuffs();
+}
+
+// [Client]
+/* 링은 버프 범위 표시라 버프 Action이 맡는다 — 크기를 HitShape에서 잡아 범위와 어긋나지 않게 한다. 끌 때는 Fade Out이 같은 부품을 서서히 끈다 */
+void UJY_AreaBuffAction::OnClientEnter(AJY_Object* Object, bool bCatchUp) //override
+{
+	if (RingPartTag.IsNone() == true)
+		return;
+
+	UDecalComponent* RingPart = FindPart<UDecalComponent>(Object, RingPartTag);
+	if (RingPart == nullptr)
+		return;
+
+	/* 데칼 Y·Z = 바닥 그림의 반지름. 상자 판정은 원 링으로 나타낼 수 없어 BP 크기를 그대로 쓴다 */
+	if (HitShape.Type != EJY_HitShapeType::Box)
+	{
+		const FVector RingSize(RingPart->DecalSize.X, HitShape.Radius, HitShape.Radius);
+		RingPart->DecalSize = RingSize;
+		RingPart->MarkRenderStateDirty();
+	}
+
+	const FLinearColor* ElementRingColor = ElementRingColors.Find(Object->GetElementTag());
+	const FLinearColor RingColor = ElementRingColor != nullptr ? *ElementRingColor : DefaultRingColor;
+	UMaterialInstanceDynamic* RingMaterial = RingPart->CreateDynamicMaterialInstance();
+	RingMaterial->SetVectorParameterValue(RingColorParameterName, RingColor);
+	RingPart->SetVisibility(true);
 }
 
 // [Server]

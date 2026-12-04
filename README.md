@@ -262,7 +262,4 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 
 <br>
 
-## 리소스 출처
-
-- [Fab](https://www.fab.com)
-- [game-icons.net](https://game-icons.net) (Lorc, CC BY 3.0)
+<sub>리소스 출처: [Fab](https://www.fab.com) · [game-icons.net](https://game-icons.net) (Lorc, CC BY 3.0)</sub>

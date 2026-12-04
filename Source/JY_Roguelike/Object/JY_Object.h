@@ -71,6 +71,9 @@ public:
 	/* [Server] 스폰한 스킬 축복의 상태이상 (없으면 빈 태그) */
 	const FGameplayTag& GetSourceStatusTag() const { return SourceStatusTag; }
 
+	/* PreActive 시간 (초) — 발동 예고 연출 길이 */
+	float GetActivationDelay() const { return ActivationDelay; }
+
 	/* [Client] 부드러운 움직임 등 매 프레임 그려야 하는 Action — 등록한 동안만 Tick이 켜진다 */
 	void AddTickingAction(UJY_Action* Action);
 	void RemoveTickingAction(UJY_Action* Action);

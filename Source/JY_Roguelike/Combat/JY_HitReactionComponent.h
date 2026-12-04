@@ -9,6 +9,7 @@ class UAnimMontage;
 class UAnimSequence;
 class UCameraShakeBase;
 class UMaterialInterface;
+class UMaterialInstanceDynamic;
 
 /* 맞은 방향별 반응 몽타주 */
 USTRUCT(BlueprintType)
@@ -88,6 +89,9 @@ public:
 	/* 애님이 지금 더할 움찔 애니와 그 재생 위치 (없으면 false) */
 	bool GetHitAdditivePose(UAnimSequence*& OutSequence, float& OutTime) const;
 
+	/* [Client] 상태이상 동안 몸에 덮는 색 — 상태 큐가 부름. 알파 0이면 안 보임 */
+	void SetBodyStatusColor(const FLinearColor& StatusColor);
+
 private:
 	/* 큐가 정한 세기 — 큰 피해면 HeavyReactionTag */
 	FGameplayTag ResolveReactionTag(const FJY_HitReactionParams& Params) const;
@@ -113,6 +117,9 @@ private:
 
 	void StartHitFlash();
 	void EndHitFlash();
+
+	/* 몸에 덮는 재질 — 처음 쓸 때 만들어 메시에 덮는다 (설정이 없으면 nullptr) */
+	UMaterialInstanceDynamic* GetOrCreateBodyOverlay();
 
 	void StartCameraShake(TSubclassOf<UCameraShakeBase> CameraShake) const;
 
@@ -153,12 +160,20 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "JY|HitReaction", Meta = (ClampMin = "0.0"))
 	float ReactCooldownSeconds = 0.8f;
 
-	/* 맞을 때마다 메시에 잠깐 덮는 재질 (비우면 번쩍임 없음) */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|HitReaction")
-	TObjectPtr<UMaterialInterface> HitFlashMaterial;
+	/* 메시에 덮는 재질 (M_JY_BodyOverlay) — 상태 색 위에 맞을 때 번쩍임을 섞는다. 비우면 둘 다 없음 */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|HitReaction|BodyOverlay")
+	TObjectPtr<UMaterialInterface> BodyOverlayMaterial;
 
-	UPROPERTY(EditDefaultsOnly, Category = "JY|HitReaction", Meta = (ClampMin = "0.0", EditCondition = "HitFlashMaterial != nullptr"))
+	UPROPERTY(EditDefaultsOnly, Category = "JY|HitReaction|BodyOverlay", Meta = (ClampMin = "0.0", EditCondition = "BodyOverlayMaterial != nullptr"))
 	float HitFlashSeconds = 0.12f;
+
+	/* 재질의 상태 색 값 이름 */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|HitReaction|BodyOverlay")
+	FName StatusColorParameterName = TEXT("StatusColor");
+
+	/* 재질의 번쩍임 세기 값 이름 (0~1) */
+	UPROPERTY(EditDefaultsOnly, Category = "JY|HitReaction|BodyOverlay")
+	FName FlashAmountParameterName = TEXT("FlashAmount");
 
 	/* 밀려남 저항 (0 = 그대로, 1 = 안 밀림) */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|HitReaction|Knockback", Meta = (ClampMin = "0", ClampMax = "1"))
@@ -185,11 +200,8 @@ private:
 
 	double HitAdditiveStartSeconds = 0.0;
 
-	/* 번쩍임 전에 덮여 있던 재질 — 끝나면 되돌린다 */
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInterface> OverlayMaterialBeforeFlash;
-
-	bool bHitFlashActive = false;
+	TObjectPtr<UMaterialInstanceDynamic> BodyOverlay;
 
 	FTimerHandle HitStopTimerHandle;
 	FTimerHandle HitFlashTimerHandle;

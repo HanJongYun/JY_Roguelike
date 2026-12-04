@@ -10,6 +10,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/RootMotionSource.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "TimerManager.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_HitReactionComponent)
@@ -257,33 +258,44 @@ void UJY_HitReactionComponent::EndHitStop()
 }
 
 // [OwnClient] [SimulatedProxy]
+/* 재질을 갈아 끼우지 않고 값만 바꾼다 — 상태 색이 덮인 채로 번쩍임이 그 위에 섞인다 */
 void UJY_HitReactionComponent::StartHitFlash()
 {
-	if (HitFlashMaterial == nullptr)
+	UMaterialInstanceDynamic* Overlay = GetOrCreateBodyOverlay();
+	if (Overlay == nullptr)
 		return;
 
-	const ACharacter* Character = GetOwner<ACharacter>();
-	USkeletalMeshComponent* MeshComponent = Character->GetMesh();
-
-	/* 번쩍이는 중에 또 맞으면 시간만 늘린다 — 이미 덮은 번쩍임 재질을 원래 재질로 저장하지 않게 */
-	if (bHitFlashActive == false)
-	{
-		OverlayMaterialBeforeFlash = MeshComponent->GetOverlayMaterial();
-		MeshComponent->SetOverlayMaterial(HitFlashMaterial);
-		bHitFlashActive = true;
-	}
-
+	Overlay->SetScalarParameterValue(FlashAmountParameterName, 1.0f);
 	GetWorld()->GetTimerManager().SetTimer(HitFlashTimerHandle, this, &ThisClass::EndHitFlash, HitFlashSeconds, false);
 }
 
 // [OwnClient] [SimulatedProxy]
 void UJY_HitReactionComponent::EndHitFlash()
 {
+	BodyOverlay->SetScalarParameterValue(FlashAmountParameterName, 0.0f);
+}
+
+// [OwnClient] [SimulatedProxy]
+void UJY_HitReactionComponent::SetBodyStatusColor(const FLinearColor& StatusColor)
+{
+	UMaterialInstanceDynamic* Overlay = GetOrCreateBodyOverlay();
+	if (Overlay == nullptr)
+		return;
+
+	Overlay->SetVectorParameterValue(StatusColorParameterName, StatusColor);
+}
+
+// [OwnClient] [SimulatedProxy]
+UMaterialInstanceDynamic* UJY_HitReactionComponent::GetOrCreateBodyOverlay()
+{
+	if (BodyOverlay != nullptr || BodyOverlayMaterial == nullptr)
+		return BodyOverlay;
+
 	const ACharacter* Character = GetOwner<ACharacter>();
 	USkeletalMeshComponent* MeshComponent = Character->GetMesh();
-	MeshComponent->SetOverlayMaterial(OverlayMaterialBeforeFlash);
-	OverlayMaterialBeforeFlash = nullptr;
-	bHitFlashActive = false;
+	BodyOverlay = UMaterialInstanceDynamic::Create(BodyOverlayMaterial, this);
+	MeshComponent->SetOverlayMaterial(BodyOverlay);
+	return BodyOverlay;
 }
 
 // [OwnClient]

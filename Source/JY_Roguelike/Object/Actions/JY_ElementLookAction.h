@@ -5,18 +5,22 @@
 #include "GameplayTagContainer.h"
 #include "JY_ElementLookAction.generated.h"
 
-/* 속성 하나의 모습 — 켤 이펙트 부품 */
+/* 속성 하나의 모습 — 켤 부품과 안내문 이름 */
 USTRUCT(BlueprintType)
 struct FJY_ElementLook
 {
 	GENERATED_BODY()
 
-	/* 켤 이펙트 부품의 Component Tags (비우면 없음) — BP에 꺼 둔(Auto Activate 끔) 불꽃 등 */
+	/* 켤 부품의 Component Tags (비우면 없음) — BP에 꺼 둔(Auto Activate 끔·Visible 끔) 불꽃·문양·조명 */
 	UPROPERTY(EditAnywhere)
 	FName EffectPartTag;
+
+	/* E키 안내문에 보일 이름 (예: 서리의 축복). 비우면 발동 범위 부품에 적은 이름 그대로 */
+	UPROPERTY(EditAnywhere)
+	FText InteractionName;
 };
 
-/* 물체 속성(놓은 스킬의 축복)에 맞는 이펙트 부품을 켠다 — 영역 BP 하나로 기본·불·빙결·감전 */
+/* 물체 속성(놓은 스킬의 축복)에 맞는 부품을 켜고 안내문 이름을 바꾼다 — BP 하나로 기본·불·빙결·감전 */
 UCLASS(meta = (DisplayName = "Element Look"))
 class UJY_ElementLookAction : public UJY_Action
 {

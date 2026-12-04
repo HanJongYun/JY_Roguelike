@@ -8,7 +8,7 @@ class UArrowComponent;
 class UBillboardComponent;
 class UJY_EnemyDefinition;
 
-/* 방 안의 위치 표시 (적 스폰·보상) — 게임 중엔 안 보이고 위치·방향만 쓰임. 입장 위치는 엔진 PlayerStart */
+/* 방 안의 위치 표시 (적 스폰) — 게임 중엔 안 보이고 위치·방향만 쓰임. 입장 위치는 엔진 PlayerStart */
 UCLASS(Abstract)
 class AJY_RoomMarker : public AActor
 {
@@ -69,11 +69,4 @@ private:
 
 	UPROPERTY(EditInstanceOnly, Category = "JY|Room")
 	TArray<FJY_SpawnPointEnemy> Enemies;
-};
-
-/* 방을 깨면 보상이 나타나는 곳 */
-UCLASS()
-class AJY_RoomRewardPoint : public AJY_RoomMarker
-{
-	GENERATED_BODY()
 };

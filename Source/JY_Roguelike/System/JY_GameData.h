@@ -89,6 +89,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Blessing")
 	TSubclassOf<AJY_Object> BlessingRewardObjectClass;
 
+	/* 보상 물체가 플레이어 앞 얼마나 떨어져 나타나는지 (cm) */
+	UPROPERTY(EditDefaultsOnly, Category = "Blessing", Meta = (ClampMin = "0.0"))
+	float RewardSpawnDistance = 150.0f;
+
 	/* 치트 묶음 (DA_JY_CheatSetData) — JYCheatSet이 이름으로 찾는다 */
 	UPROPERTY(EditDefaultsOnly, Category = "Cheat")
 	TObjectPtr<const UJY_CheatSetData> CheatSetData;

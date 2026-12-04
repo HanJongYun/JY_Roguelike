@@ -1,6 +1,6 @@
 #include "Object/Actions/JY_ElementLookAction.h"
+#include "Object/JY_InteractableComponent.h"
 #include "Object/JY_Object.h"
-#include "NiagaraComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_ElementLookAction)
 
@@ -10,12 +10,24 @@ void UJY_ElementLookAction::OnClientEnter(AJY_Object* Object, bool bCatchUp) //o
 {
 	const FJY_ElementLook* ElementLook = ElementLooks.Find(Object->GetElementTag());
 	const FJY_ElementLook& Look = ElementLook != nullptr ? *ElementLook : DefaultLook;
+	if (Look.InteractionName.IsEmpty() == false)
+	{
+		UJY_InteractableComponent* InteractableComponent = Object->FindComponentByClass<UJY_InteractableComponent>();
+		if (ensureMsgf(InteractableComponent != nullptr, TEXT("%s: 안내문 이름을 정했는데 발동 범위 부품이 없음"), *Object->GetName()) == true)
+		{
+			InteractableComponent->SetDisplayName(Look.InteractionName);
+		}
+	}
+
 	if (Look.EffectPartTag.IsNone() == true)
 		return;
 
-	TArray<UActorComponent*> EffectParts = Object->GetComponentsByTag(UNiagaraComponent::StaticClass(), Look.EffectPartTag);
+	/* 이펙트는 Activate로, 문양·조명처럼 켜고 끄는 게 없는 부품은 보이게 해서 켠다 */
+	TArray<UActorComponent*> EffectParts = Object->GetComponentsByTag(USceneComponent::StaticClass(), Look.EffectPartTag);
 	for (UActorComponent* EffectPart : EffectParts)
 	{
-		EffectPart->Activate(true);
+		USceneComponent* ScenePart = CastChecked<USceneComponent>(EffectPart);
+		ScenePart->SetVisibility(true);
+		ScenePart->Activate(true);
 	}
 }

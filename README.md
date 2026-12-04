@@ -318,8 +318,8 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 <tr><td align="center"><img src="Docs/Gifs/trap_explosive_barrel.gif" alt="폭발 통"></td><td align="center"><img src="Docs/Gifs/trap_poison_jar.gif" alt="독 항아리"></td></tr>
 <tr><th>화염 함정</th><th>가시 함정</th></tr>
 <tr><td align="center"><img src="Docs/Gifs/trap_flame.gif" alt="화염 함정"></td><td align="center"><img src="Docs/Gifs/trap_spike.gif" alt="가시 함정"></td></tr>
-<tr><th colspan="2">칼날 함정</th></tr>
-<tr><td colspan="2" align="center"><img src="Docs/Gifs/trap_blade.gif" alt="칼날 함정"></td></tr>
+<tr><th>칼날 함정</th><th></th></tr>
+<tr><td align="center"><img src="Docs/Gifs/trap_blade.gif" alt="칼날 함정"></td><td></td></tr>
 </table>
 
 </details>

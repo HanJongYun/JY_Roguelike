@@ -306,6 +306,23 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 
 <br>
 
+### 함정
+
+<details>
+<summary>펼치기 / 접기</summary>
+
+<br>
+
+<table>
+<tr><th>폭발 통</th><th>독 항아리</th></tr>
+<tr><td align="center"><img src="Docs/Gifs/trap_explosive_barrel.gif" alt="폭발 통"></td><td align="center"><img src="Docs/Gifs/trap_poison_jar.gif" alt="독 항아리"></td></tr>
+<tr><td>때리면 1초 뒤 폭발 — 주변에 피해를 주고 밀어내며, 근처 물체도 부숨</td><td>깨지면 6초 동안 독 구름 — 안에 있는 대상에게 독</td></tr>
+</table>
+
+</details>
+
+<br>
+
 ## 클래스 구조도
 
 <details>

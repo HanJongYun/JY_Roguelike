@@ -75,6 +75,9 @@ private:
 	/* [Server] [OwnClient] 조준 시작 — 조종 클라만 원을 띄우고, 서버는 확정 지점을 기다림 */
 	void StartAiming();
 
+	/* [OwnClient] 조준하는 동안 매 프레임 몸을 커서 쪽으로 */
+	void FaceCursorWhileAiming();
+
 	/* [Server] [OwnClient] 칼·활 보이기 바꾸기 */
 	void SetBowEquipped(bool bEquipped) const;
 
@@ -191,4 +194,6 @@ private:
 	FTimerHandle ArrowLaunchTimerHandle;
 
 	FTimerHandle ArrowMoveTimerHandle;
+
+	FTimerHandle AimFaceTimerHandle;
 };

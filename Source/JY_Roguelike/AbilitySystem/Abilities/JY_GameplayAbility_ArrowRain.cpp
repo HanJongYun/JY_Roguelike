@@ -70,6 +70,23 @@ void UJY_GameplayAbility_ArrowRain::StartAiming()
 	}
 
 	TargetTask->ReadyForActivation();
+
+	if (CurrentActorInfo->IsLocallyControlled() == true)
+	{
+		FaceCursorWhileAiming();
+	}
+}
+
+// [OwnClient]
+/*
+ * 서버는 확정 때 같은 방향으로 돌린다(OnTargetConfirmed) — 조준 중 방향은 내 화면 모습뿐이라 보내지 않는다.
+ * 다음 틱 타이머는 전체 시간 감속과 상관없이 매 프레임 불린다
+ */
+void UJY_GameplayAbility_ArrowRain::FaceCursorWhileAiming()
+{
+	const FVector CursorDirection = ComputeCursorDirection();
+	FaceDirection(CursorDirection);
+	AimFaceTimerHandle = GetWorld()->GetTimerManager().SetTimerForNextTick(this, &ThisClass::FaceCursorWhileAiming);
 }
 
 // [Server] [OwnClient]
@@ -90,6 +107,7 @@ void UJY_GameplayAbility_ArrowRain::OnTargetConfirmed(const FGameplayAbilityTarg
 		return;
 	}
 
+	GetWorld()->GetTimerManager().ClearTimer(AimFaceTimerHandle);
 	TargetLocation = HitResult->ImpactPoint;
 	const FVector AvatarLocation = GetAvatarActorFromActorInfo()->GetActorLocation();
 	const FVector ToTarget = TargetLocation - AvatarLocation;

@@ -259,3 +259,35 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 | **M9** | 런 루프 | — | ⬜ 문에 다음 방 보상 미리 표시<br>⬜ 사망 · 클리어 처리 → 로비 복귀<br>⬜ 골드 · 상점<br>⬜ 소모품 인벤토리 · 스탯창<br>⬜ 설정 화면<br>⬜ 피해 숫자 |
 
 </details>
+
+<br>
+
+## 리소스 출처
+
+<details>
+<summary>펼치기 / 접기</summary>
+
+<br>
+
+| 구분 | 출처 |
+|:---:|---|
+| 3D 모델 · 애니메이션 · 이펙트 · UI | 대부분 Fab (Epic Games) 에셋 |
+| 스킬 아이콘 | Lorc, [game-icons.net](https://game-icons.net) (CC BY 3.0) |
+
+</details>
+
+<br>
+
+## 리소스 출처
+
+<details>
+<summary>펼치기 / 접기</summary>
+
+<br>
+
+| 구분 | 출처 |
+|:---:|---|
+| 3D 모델 · 애니메이션 · 이펙트 · UI | 대부분 Fab (Epic Games) 에셋 |
+| 스킬 아이콘 | Lorc, [game-icons.net](https://game-icons.net) (CC BY 3.0) |
+
+</details>

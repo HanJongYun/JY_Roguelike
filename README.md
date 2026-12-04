@@ -299,7 +299,7 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 
 <table>
 <tr><th colspan="2">화살비 — 바닥 원으로 조준한 뒤, 원 안에 화살이 무작위로 떨어짐</th></tr>
-<tr><td align="center"><img src="Docs/Gifs/skill_arrow_rain.gif" alt="화살비"><br>기본</td><td align="center"><img src="Docs/Gifs/skill_arrow_rain_fire.gif" alt="화살비 불"><br>불 축복<br>+ 화상 피해 (4초)<br>+ 떨어진 자리마다 불 폭발 · 화염 지대 7초</td></tr>
+<tr><td align="center"><img src="Docs/Gifs/skill_arrow_rain.gif" alt="화살비"><br>기본</td><td align="center"><img src="Docs/Gifs/skill_arrow_rain_fire.gif" alt="화살비 불"><br>불 축복<br>+ 화상 피해 (4초)<br>+ 화살비가 끝나면 조준한 자리에 불 폭발 · 화염 지대 7초</td></tr>
 </table>
 
 </details>

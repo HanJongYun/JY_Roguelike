@@ -4,6 +4,7 @@
 #include "Engine/NetSerialization.h"
 #include "Mass/EntityElementTypes.h"
 #include "AI/Navigation/NavigationTypes.h"
+#include "Combat/JY_CombatTypes.h"
 #include "JY_MassTypes.generated.h"
 
 /* 적이 지금 무엇을 하나 — 서버가 정하고 클라는 표현(모션 고르기)에 쓴다 */
@@ -24,6 +25,9 @@ enum class EJY_EnemyState : uint8
 
 	/* 죽는 중 — 죽는 모션이 끝나면 지워진다. 맞지도 길을 막지도 않는다 */
 	Dying,
+
+	/* 공격 차례를 받아 공격하는 중 — 모션의 AttackHit 순간에 판정하고, 모션이 끝나면 잠깐 쉰다 */
+	Attack,
 };
 
 /* 모션 목록(TP_JY_*)의 칸 순서 — 모든 적이 이 순서로 채운다. 그 적만의 모션은 뒤에 붙인다 */
@@ -38,6 +42,9 @@ enum class EJY_EnemyAnimSlot : uint8
 
 	/* 한 번만 재생 */
 	Death,
+
+	/* 한 번만 재생 — 판정 순간에 AttackHit 노티파이를 찍는다 */
+	Attack,
 };
 
 /* ---------- 서버 → 클라: 복제로 넘기는 데이터 ---------- */
@@ -145,6 +152,18 @@ struct FJY_EnemyBehaviorFragment : public FMassFragment
 	UPROPERTY()
 	float DeathSeconds = 0.0f;
 
+	/* 공격 모션 길이 (초) — 만들 때 모션 목록(TP_JY_*)의 Attack 칸에서 읽는다 */
+	UPROPERTY()
+	float AttackSeconds = 0.0f;
+
+	/* 공격 모션 시작부터 판정까지 (초) — 만들 때 Attack 칸 모션의 AttackHit 노티파이 시각을 읽는다 */
+	UPROPERTY()
+	float AttackHitSeconds = 0.0f;
+
+	/* 공격 1번의 피해 — 만들 때 적 정의(UJY_EnemyDefinition::Attack)에서 읽는다 */
+	UPROPERTY()
+	float AttackDamage = 0.0f;
+
 	/* 움찔하기가 끝나는 월드 시각 (초) — 또 맞으면 뒤로 밀린다 */
 	UPROPERTY()
 	double HitEndSeconds = 0.0;
@@ -197,6 +216,25 @@ struct FJY_EnemyRangeParams : public FMassConstSharedFragment
 	/* 거리 안이 된 뒤 StopDistance보다 이만큼 더 멀어져야 거리 밖 (cm) — 경계에서 안팎이 계속 바뀌지 않게 */
 	UPROPERTY(EditAnywhere, meta = (ClampMin = "0.0"))
 	float ResumeMargin = 50.0f;
+};
+
+/* 적 종류마다 다른 공격 수치 — 값은 Mass Config의 JY Enemy Attack Trait에서 정한다. 피해량은 적 정의(UJY_EnemyDefinition::Attack) */
+USTRUCT()
+struct FJY_EnemyAttackParams : public FMassConstSharedFragment
+{
+	GENERATED_BODY()
+
+	/* 판정 모양 — 적의 앞 방향 기준. 반경은 멈추는 거리(FJY_EnemyRangeParams::StopDistance)보다 커야 닿는다 */
+	UPROPERTY(EditAnywhere)
+	FJY_HitShape HitShape;
+
+	/* 공격 모션이 끝난 뒤 제자리에 서 있는 시간 (초) — 플레이어가 반격할 틈. 이 사이 플레이어가 멀어지면 바로 쫓는다 */
+	UPROPERTY(EditAnywhere, meta = (ClampMin = "0.0"))
+	float RecoverSeconds = 0.5f;
+
+	/* 이 종류 중 동시에 공격할 수 있는 수 — 나머지는 기다린 순서대로 차례를 받는다 */
+	UPROPERTY(EditAnywhere, meta = (ClampMin = "1"))
+	int32 MaxAttackers = 3;
 };
 
 /* ---------- 클라 전용 ---------- */

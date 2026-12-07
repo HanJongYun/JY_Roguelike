@@ -22,6 +22,29 @@ struct FMassExecutionContext;
 
 DECLARE_MULTICAST_DELEGATE(FJY_OnAliveEnemyCountReached);
 
+/* 적 공격 1번의 판정 — 공격 태스크가 넣고 서브시스템이 게임 스레드에서 플레이어에게 준다 */
+struct FJY_PendingEnemyAttack
+{
+	/* 공격한 적의 위치·방향 */
+	FTransform Origin;
+
+	FJY_HitShape HitShape;
+
+	float Damage = 0.0f;
+};
+
+/* 적 종류 하나의 공격 차례 */
+struct FJY_AttackTokenPool
+{
+	int32 MaxAttackers = 0;
+
+	/* 차례를 받은 적 — 공격 태스크를 나갈 때 돌려준다 */
+	TSet<FMassEntityHandle> Attackers;
+
+	/* 기다리는 적, 앞이 먼저 — 거리 밖으로 나가면 중간에서 빠져 TDeque가 아닌 TArray */
+	TArray<FMassEntityHandle> WaitingEntities;
+};
+
 /* Mass 적을 만들고 지우는 곳 — 서버는 웨이브·치트로, 클라는 복제 데이터를 받아 자기 엔티티를 만든다 */
 UCLASS()
 class UJY_MassEnemySubsystem : public UWorldSubsystem
@@ -114,12 +137,41 @@ public:
 	/* 죽는 모션이 끝난 적 1마리를 지운다 — 엔티티는 이번 Mass 단계 끝에, 복제 데이터는 바로 */
 	void DestroyEnemy(FMassExecutionContext& Context, FMassEntityHandle Entity, int32 ReplicationID);
 
+	/* 공격 차례 줄 맨 뒤에 선다 (Wait 태스크) — 같은 공격 수치를 쓰는 적끼리 한 줄 */
+	void EnterAttackQueue(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams);
+
+	/* 줄에서 빠지고 받은 차례가 있으면 돌려준다 (Wait 태스크를 나갈 때) */
+	void LeaveAttackQueue(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams);
+
+	bool HasAttackToken(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams) const;
+
+	/* 공격을 시작하며 차례를 쥔다 (Attack 태스크에 들어올 때) */
+	void TakeAttackToken(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams);
+
+	/* 차례를 돌려준다 (Attack 태스크를 나갈 때) */
+	void ReleaseAttackToken(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams);
+
+	/* 적 공격의 판정을 쌓는다 — 다음 PrePhysics 시작에 플레이어에게 준다 */
+	void AddPendingEnemyAttack(const FJY_PendingEnemyAttack& PendingAttack);
+
 private:
 	/* Mass PrePhysics 처리 직전 — 플레이어 위치를 복사하고, 적이 있을 때만 바닥 점과 플로우 필드를 갱신한다 */
 	void HandlePrePhysicsStarted(float DeltaSeconds);
 
 	/* 새로 만든 적마다 선 자리의 다각형을 넣는다 */
 	void InitializeNavPolys(TConstArrayView<FMassEntityHandle> Entities);
+
+	/* 쌓인 적 공격마다 모양 안에 플레이어가 있으면 피해를 준다 */
+	void ApplyPendingEnemyAttacks();
+
+	/* 종류마다 빈 차례를 줄 앞의 적부터 주고 깨운다 */
+	void GrantAttackTokens();
+
+	/* 차례를 기다리는 적도 받은 적도 없는 줄은 지운다 — 키가 공격 수치 주소라 남겨 두지 않는다 */
+	void RemoveAttackTokenPoolIfEmpty(const FJY_EnemyAttackParams& AttackParams);
+
+	/* 공격하는 적 종류의 기획 실수(Attack 모션·AttackHit 노티파이 없음, 판정이 멈추는 거리에 안 닿음)를 드러낸다 */
+	void EnsureAttackSetup(const UJY_EnemyDefinition& EnemyDefinition, FMassEntityHandle Entity, float AttackSeconds, float AttackHitSeconds) const;
 
 private:
 	/* 이 월드의 엔티티와 Fragment를 가진 엔진 저장소 */
@@ -175,12 +227,21 @@ private:
 	/* 적별로 이번 프레임에 받은 피해 합과 걸 상태이상 — 공격(CombatQuery::ApplyHit)이 쌓고 UJY_MassDamageProcessor가 비운다 */
 	TMap<FMassEntityHandle, FJY_PendingMassHit> PendingHitsBuffer;
 
+	/* 공격 수치(적 종류가 같이 쓰는 ConstShared Fragment) 주소별 공격 차례 */
+	TMap<const FJY_EnemyAttackParams*, FJY_AttackTokenPool> AttackTokenPools;
+
+	/* 이번 프레임에 쌓인 적 공격 — 공격 태스크가 쌓고 PrePhysics 시작에 비운다 */
+	TArray<FJY_PendingEnemyAttack> PendingEnemyAttacks;
+
 	/* 서버·클라 — ReplicationID로 내 엔티티 찾기 */
 
 	TMap<int32, FMassEntityHandle> EntityByReplicationID;
 };
 
-/* Processor는 플로우 필드·플레이어 위치를 읽기만 한다 — 바꾸는 건 PrePhysics 시작 알림(게임 스레드)뿐이라 작업 스레드에서 읽어도 된다 */
+/*
+ * Processor는 플로우 필드·플레이어 위치를 읽기만 한다 — 바꾸는 건 PrePhysics 시작 알림(게임 스레드)뿐이라 작업 스레드에서 읽어도 된다.
+ * 태스크가 쓰는 값(공격 차례·쌓인 공격·살아 있는 수)은 ThreadSafeWrite = false라 쓰는 Processor끼리 동시에 돌지 않는다 (MassProcessorDependencySolver.cpp:1078)
+ */
 template<>
 struct TMassExternalSubsystemTraits<UJY_MassEnemySubsystem> final
 {

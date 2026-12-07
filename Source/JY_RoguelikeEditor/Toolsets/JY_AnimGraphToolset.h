@@ -274,6 +274,16 @@ public:
 	static UAnimNotify* AddMontageNotify(UAnimMontage* Montage, float Time, UClass* NotifyClass);
 
 	/**
+	 * 애니(시퀀스·몽타주)에 이름만 있는 노티파이(클래스 없음, 스켈레톤 노티파이)를 추가한다 (트랙 "JY"). 코드가 이름으로 시각을 찾을 때 쓴다 (예: Mass 적 공격 판정 AttackHit).
+	 * @param Animation 대상 애니
+	 * @param Time 애니 시간 (초)
+	 * @param NotifyName 노티파이 이름
+	 * @return 성공 여부 (시간이 애니 길이 밖이면 실패)
+	 */
+	UFUNCTION(meta = (AICallable), Category = "JY|Animation")
+	static bool AddNamedNotify(UAnimSequenceBase* Animation, float Time, const FString& NotifyName);
+
+	/**
 	 * 몽타주에 노티파이 상태(구간)를 추가한다 (엔진 AnimationBlueprintLibrary.AddAnimationNotifyStateEvent, 트랙 "JY"). 속성은 반환된 객체에 SetPropertyAsText로 넣는다.
 	 * @param Montage 대상 몽타주
 	 * @param Time 시작 시간 (초)

@@ -14,6 +14,7 @@
 #include "StateTreeEditorNode.h"
 #include "StateTreeFactory.h"
 #include "StateTreeState.h"
+#include "StructUtils/InstancedStruct.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_StateTreeToolset)
 
@@ -64,6 +65,70 @@ namespace JY_StateTreeToolset
 				return FString::Printf(TEXT("속성 텍스트를 읽지 못함: %s"), *NodePropertiesText);
 		}
 		return FString();
+	}
+
+	/* 기본값과 다른 속성만 붙인다 — 전부 쓰면 줄이 너무 길어진다 */
+	FString DescribeNode(const FStateTreeEditorNode& EditorNode)
+	{
+		const UScriptStruct* NodeStruct = EditorNode.Node.GetScriptStruct();
+		if (NodeStruct == nullptr)
+			return TEXT("(비어 있음)");
+
+		const FInstancedStruct DefaultNode(NodeStruct);
+		FString ChangedProperties;
+		NodeStruct->ExportText(ChangedProperties, EditorNode.Node.GetMemory(), DefaultNode.GetMemory(), nullptr, PPF_None, nullptr);
+		return FString::Printf(TEXT("%s %s"), *NodeStruct->GetName(), *ChangedProperties);
+	}
+
+	FString DescribeTransition(const FStateTreeTransition& Transition, int32 TransitionIndex)
+	{
+		const FString TriggerName = StaticEnum<EStateTreeTransitionTrigger>()->GetNameStringByValue(static_cast<int64>(Transition.Trigger));
+		const FString PriorityName = StaticEnum<EStateTreeTransitionPriority>()->GetNameStringByValue(static_cast<int64>(Transition.Priority));
+
+		/* 상태로 가는 전환만 이름이 있다 — 나머지(Succeeded·NextState 등)는 종류 이름 */
+		FString TargetName = Transition.State.Name.ToString();
+		if (Transition.State.LinkType != EStateTreeTransitionType::GotoState)
+		{
+			TargetName = StaticEnum<EStateTreeTransitionType>()->GetNameStringByValue(static_cast<int64>(Transition.State.LinkType));
+		}
+
+		FString Line = FString::Printf(TEXT("Transition[%d] %s -> %s (%s)"), TransitionIndex, *TriggerName, *TargetName, *PriorityName);
+		if (Transition.bTransitionEnabled == false)
+		{
+			Line += TEXT(" [꺼짐]");
+		}
+		for (const FStateTreeEditorNode& Condition : Transition.Conditions)
+		{
+			Line += TEXT(" if ");
+			Line += DescribeNode(Condition);
+		}
+		return Line;
+	}
+
+	void AppendStateOutline(const UStateTreeState& State, int32 Depth, TArray<FString>& OutLines)
+	{
+		const FString Indent = FString::ChrN(Depth * 2, TEXT(' '));
+		OutLines.Add(FString::Printf(TEXT("%sState %s"), *Indent, *State.Name.ToString()));
+
+		for (const FStateTreeEditorNode& EnterCondition : State.EnterConditions)
+		{
+			OutLines.Add(FString::Printf(TEXT("%s  EnterCondition %s"), *Indent, *DescribeNode(EnterCondition)));
+		}
+		for (const FStateTreeEditorNode& Task : State.Tasks)
+		{
+			OutLines.Add(FString::Printf(TEXT("%s  Task %s"), *Indent, *DescribeNode(Task)));
+		}
+		for (int32 TransitionIndex = 0; TransitionIndex < State.Transitions.Num(); ++TransitionIndex)
+		{
+			OutLines.Add(FString::Printf(TEXT("%s  %s"), *Indent, *DescribeTransition(State.Transitions[TransitionIndex], TransitionIndex)));
+		}
+		for (const UStateTreeState* ChildState : State.Children)
+		{
+			if (ChildState == nullptr)
+				continue;
+
+			AppendStateOutline(*ChildState, Depth + 1, OutLines);
+		}
 	}
 
 	bool ParseTrigger(const FString& Trigger, EStateTreeTransitionTrigger& OutTrigger)
@@ -229,6 +294,32 @@ FString UJY_StateTreeToolset::RemoveState(UStateTree* StateTree, const FString& 
 	UStateTreeEditingSubsystem::MarkAsModified(StateTree);
 	StateTree->MarkPackageDirty();
 	return FString();
+}
+
+TArray<FString> UJY_StateTreeToolset::GetStateTreeOutline(UStateTree* StateTree)
+{
+	TArray<FString> Lines;
+	if (StateTree == nullptr)
+	{
+		Lines.Add(TEXT("StateTree가 null"));
+		return Lines;
+	}
+
+	const UStateTreeEditorData* EditorData = Cast<UStateTreeEditorData>(StateTree->EditorData);
+	if (EditorData == nullptr)
+	{
+		Lines.Add(TEXT("에디터 데이터가 없음"));
+		return Lines;
+	}
+
+	for (const UStateTreeState* SubTree : EditorData->SubTrees)
+	{
+		if (SubTree == nullptr)
+			continue;
+
+		JY_StateTreeToolset::AppendStateOutline(*SubTree, 0, OUT Lines);
+	}
+	return Lines;
 }
 
 FString UJY_StateTreeToolset::CompileStateTree(UStateTree* StateTree)

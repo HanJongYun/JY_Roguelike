@@ -8,7 +8,7 @@ class UMassEntityConfigAsset;
 class UMassEntityTraitBase;
 class UStateTree;
 
-/* MCP 도구: Mass StateTree 에셋 만들기·상태·Task·전환 추가·컴파일, Mass Config에 Trait 추가 (함수 문서 주석 = 도구 설명) */
+/* MCP 도구: Mass StateTree 에셋 만들기·구조 읽기·상태·Task·전환 추가·컴파일, Mass Config에 Trait 추가 (함수 문서 주석 = 도구 설명) */
 UCLASS(BlueprintType, Hidden)
 class UJY_StateTreeToolset : public UToolsetDefinition
 {
@@ -86,6 +86,14 @@ public:
 	 */
 	UFUNCTION(meta = (AICallable), Category = "JY|StateTree")
 	static FString RemoveState(UStateTree* StateTree, const FString& StateName);
+
+	/**
+	 * StateTree 구조를 줄 목록으로 돌려준다 — 상태(들여쓰기 = 자식), 상태마다 Task·들어오는 조건·전환(번호·Trigger·갈 상태·우선순위·조건). Task·조건은 기본값과 다른 속성만 붙인다.
+	 * @param StateTree 대상 에셋
+	 * @return 한 줄에 하나씩, 실패면 이유 한 줄
+	 */
+	UFUNCTION(meta = (AICallable), Category = "JY|StateTree")
+	static TArray<FString> GetStateTreeOutline(UStateTree* StateTree);
 
 	/**
 	 * StateTree를 컴파일한다(에디터 Compile 버튼과 같음). 저장은 하지 않는다.

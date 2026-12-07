@@ -12,6 +12,7 @@
 #include "AnimationModifier.h"
 #include "Animation/AnimMontage.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
 #include "Animation/AnimNotifies/AnimNotify.h"
 #include "Animation/AnimNotifies/AnimNotifyState.h"
 #include "AssetToolsModule.h"
@@ -933,6 +934,46 @@ UAnimNotify* UJY_AnimGraphToolset::AddMontageNotify(UAnimMontage* Montage, float
 	UAnimNotify* Notify = UAnimationBlueprintLibrary::AddAnimationNotifyEvent(Montage, JY_AnimGraphToolset::NotifyTrackName, Time, NotifyClass);
 	JY_AnimGraphToolset::RefreshMontage(Montage);
 	return Notify;
+}
+
+/* 엔진 함수는 클래스 없이 부르면 이름을 비워 둔다 (AnimationBlueprintLibrary.cpp AddAnimationNotifyEvent) — 방금 만든 빈 노티파이에 이름을 넣고 스켈레톤 목록에도 올린다(에디터 노티파이 메뉴에 보이게) */
+bool UJY_AnimGraphToolset::AddNamedNotify(UAnimSequenceBase* Animation, float Time, const FString& NotifyName)
+{
+	if (Animation == nullptr || NotifyName.IsEmpty() == true)
+	{
+		UKismetSystemLibrary::RaiseScriptError(TEXT("Animation and NotifyName are required."));
+		return false;
+	}
+
+	Animation->Modify();
+	JY_AnimGraphToolset::EnsureNotifyTrack(Animation);
+	const int32 NotifyCountBefore = Animation->Notifies.Num();
+	const TSubclassOf<UAnimNotify> NoNotifyClass = nullptr;
+	UAnimationBlueprintLibrary::AddAnimationNotifyEvent(Animation, JY_AnimGraphToolset::NotifyTrackName, Time, NoNotifyClass);
+	if (Animation->Notifies.Num() == NotifyCountBefore)
+		return false;
+
+	const FName NewNotifyName(*NotifyName);
+	for (FAnimNotifyEvent& NotifyEvent : Animation->Notifies)
+	{
+		const bool bIsNewEmptyNotify = NotifyEvent.Notify == nullptr && NotifyEvent.NotifyStateClass == nullptr && NotifyEvent.NotifyName == NAME_None;
+		if (bIsNewEmptyNotify == false)
+			continue;
+
+		NotifyEvent.NotifyName = NewNotifyName;
+		break;
+	}
+
+	USkeleton* Skeleton = Animation->GetSkeleton();
+	if (Skeleton != nullptr)
+	{
+		Skeleton->AddNewAnimationNotify(NewNotifyName);
+	}
+
+	Animation->RefreshCacheData();
+	Animation->PostEditChange();
+	Animation->MarkPackageDirty();
+	return true;
 }
 
 UAnimNotifyState* UJY_AnimGraphToolset::AddMontageNotifyState(UAnimMontage* Montage, float Time, float Duration, UClass* NotifyStateClass)

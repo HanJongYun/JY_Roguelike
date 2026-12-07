@@ -21,6 +21,7 @@
 #include "MassRepresentationSubsystem.h"
 #include "MassVisualizationComponent.h"
 #include "MassVisualizationTrait.h"
+#include "Animation/AnimSequence.h"
 #include "Animation/AnimSequenceTransformProviderData.h"
 #include "Components/InstancedSkinnedMeshComponent.h"
 #include "MassSpawnerSubsystem.h"
@@ -64,40 +65,69 @@ namespace JY_MassEnemy
 			return EJY_EnemyAnimSlot::Hit;
 		case EJY_EnemyState::Dying:
 			return EJY_EnemyAnimSlot::Death;
+		case EJY_EnemyState::Attack:
+			return EJY_EnemyAnimSlot::Attack;
 		}
 
 		checkNoEntry();
 		return EJY_EnemyAnimSlot::Idle;
 	}
 
-	/* 죽음은 끝 자세에서 멈춘다. 피격은 한 번만 — 공중에 뜬 채 맞으면 착지할 때까지 되풀이한다. 나머지는 되풀이 */
+	/* 죽음·공격은 끝 자세에서 멈춘다. 피격은 한 번만 — 공중에 뜬 채 맞으면 착지할 때까지 되풀이한다. 나머지는 되풀이 */
 	EAnimSequenceTrackLoopMode GetAnimLoopMode(EJY_EnemyAnimSlot AnimSlot, bool bAirborne)
 	{
 		const bool bGroundHit = AnimSlot == EJY_EnemyAnimSlot::Hit && bAirborne == false;
-		const bool bPlaysOnce = AnimSlot == EJY_EnemyAnimSlot::Death || bGroundHit == true;
+		const bool bPlaysOnce = AnimSlot == EJY_EnemyAnimSlot::Death || AnimSlot == EJY_EnemyAnimSlot::Attack || bGroundHit == true;
 		return bPlaysOnce == true ? EAnimSequenceTrackLoopMode::Clamp : EAnimSequenceTrackLoopMode::Loop;
 	}
 
-	/*
-	 * 모션 목록(TP_JY_*)에서 그 칸 애니의 길이를 읽는다 — 그리기 Trait는 클라 전용이지만 설계도 에셋에는 서버에도 들어 있다.
-	 * Mass는 목록의 재생 속도가 아니라 FMassRepresentationAnimationFragment의 속도(1배)로 틀어서 길이가 곧 재생 시간이다 (MassVisualizationComponent.cpp:768)
-	 */
-	float GetAnimSlotSeconds(const UMassEntityConfigAsset& EntityConfig, EJY_EnemyAnimSlot AnimSlot)
+	/* 공격 모션에서 판정 순간을 찍는 노티파이 이름 — 모든 적의 Attack 칸 모션이 이 이름을 쓴다 */
+	const FName AttackHitNotifyName(TEXT("AttackHit"));
+
+	/* 설계도의 모션 목록(TP_JY_*) — 그리기 Trait는 클라 전용이지만 설계도 에셋에는 서버에도 들어 있다 */
+	const UAnimSequenceTransformProviderData* GetMotionList(const UMassEntityConfigAsset& EntityConfig)
 	{
 		const UMassEntityTraitBase* Trait = EntityConfig.FindTrait(UMassVisualizationTrait::StaticClass());
 		const UMassVisualizationTrait* VisualizationTrait = Cast<UMassVisualizationTrait>(Trait);
 		if (VisualizationTrait == nullptr)
-			return 0.0f;
+			return nullptr;
 
 		const TArray<FMassSkinnedMeshInstanceVisualizationMeshDesc>& Meshes = VisualizationTrait->SkinnedMeshInstanceDesc.Meshes;
 		if (Meshes.Num() == 0)
-			return 0.0f;
+			return nullptr;
 
-		const UAnimSequenceTransformProviderData* MotionList = Cast<UAnimSequenceTransformProviderData>(Meshes[0].TransformProvider);
+		return Cast<UAnimSequenceTransformProviderData>(Meshes[0].TransformProvider);
+	}
+
+	/* Mass는 목록의 재생 속도가 아니라 FMassRepresentationAnimationFragment의 속도(1배)로 틀어서 길이가 곧 재생 시간이다 (MassVisualizationComponent.cpp:768) */
+	float GetAnimSlotSeconds(const UMassEntityConfigAsset& EntityConfig, EJY_EnemyAnimSlot AnimSlot)
+	{
+		const UAnimSequenceTransformProviderData* MotionList = GetMotionList(EntityConfig);
 		if (MotionList == nullptr)
 			return 0.0f;
 
 		return MotionList->GetSequencePlayLength(static_cast<int32>(AnimSlot));
+	}
+
+	/* Mass 모션은 AnimInstance 없이 틀어 노티파이가 불리지 않는다 — 시각만 읽는다 (AnimTypes.h:408). 없으면 INDEX_NONE */
+	float GetAnimNotifySeconds(const UMassEntityConfigAsset& EntityConfig, EJY_EnemyAnimSlot AnimSlot, FName NotifyName)
+	{
+		const UAnimSequenceTransformProviderData* MotionList = GetMotionList(EntityConfig);
+		if (MotionList == nullptr)
+			return INDEX_NONE;
+
+		const TArray<FAnimSequenceTransformProviderSequence>& Sequences = MotionList->GetSequences();
+		const int32 SlotIndex = static_cast<int32>(AnimSlot);
+		if (Sequences.IsValidIndex(SlotIndex) == false || Sequences[SlotIndex].Sequence == nullptr)
+			return INDEX_NONE;
+
+		const UAnimSequence* Sequence = Sequences[SlotIndex].Sequence;
+		for (const FAnimNotifyEvent& Notify : Sequence->Notifies)
+		{
+			if (Notify.NotifyName == NotifyName)
+				return Notify.GetTriggerTime();
+		}
+		return INDEX_NONE;
 	}
 }
 
@@ -136,6 +166,10 @@ void UJY_MassEnemySubsystem::HandlePrePhysicsStarted(float DeltaSeconds)
 		bAliveEnemyCountReached = false;
 		OnAliveEnemyCountReached.Broadcast();
 	}
+
+	/* 공격 태스크는 작업 스레드에서 돌 수 있어 판정만 쌓는다 — 플레이어 피해(GAS)·차례 나눠 주기는 여기(게임 스레드)서 */
+	ApplyPendingEnemyAttacks();
+	GrantAttackTokens();
 
 	const UWorld* World = GetWorld();
 	GravityZ = World->GetGravityZ();
@@ -351,8 +385,17 @@ TArray<FMassEntityHandle> UJY_MassEnemySubsystem::SpawnWave(const UJY_EnemyDefin
 		UE_LOG(LogJY, Warning, TEXT("[Server] JYMassSpawn %s 의 모션 목록에 Hit(%.2f초)·Death(%.2f초) 칸이 비어 있음"), *EnemyDefinition.GetName(), HitSeconds, DeathSeconds);
 	}
 
+	/* 공격도 모션에서 읽는다 — 판정 순간은 Attack 칸 모션의 AttackHit 노티파이 */
+	const float AttackSeconds = JY_MassEnemy::GetAnimSlotSeconds(*EnemyDefinition.EntityConfig, EJY_EnemyAnimSlot::Attack);
+	const float AttackHitSeconds = JY_MassEnemy::GetAnimNotifySeconds(*EnemyDefinition.EntityConfig, EJY_EnemyAnimSlot::Attack, JY_MassEnemy::AttackHitNotifyName);
+
 	const double SpawningEndSeconds = World->GetTimeSeconds() + SpawnWarningSeconds;
 	FMassEntityManager& EntityManager = GetEntityManager();
+	if (SpawnedEntities.Num() > 0)
+	{
+		EnsureAttackSetup(EnemyDefinition, SpawnedEntities[0], AttackSeconds, AttackHitSeconds);
+	}
+
 	for (const FMassEntityHandle& Entity : SpawnedEntities)
 	{
 		FJY_EnemyBehaviorFragment& Behavior = EntityManager.GetFragmentDataChecked<FJY_EnemyBehaviorFragment>(Entity);
@@ -360,6 +403,9 @@ TArray<FMassEntityHandle> UJY_MassEnemySubsystem::SpawnWave(const UJY_EnemyDefin
 		Behavior.SpawningEndSeconds = SpawningEndSeconds;
 		Behavior.HitSeconds = HitSeconds;
 		Behavior.DeathSeconds = DeathSeconds;
+		Behavior.AttackSeconds = AttackSeconds;
+		Behavior.AttackHitSeconds = FMath::Max(AttackHitSeconds, 0.0f);
+		Behavior.AttackDamage = EnemyDefinition.Attack;
 
 		/* 엔티티가 실제로 선 위치로 복제 데이터를 만든다 — 위치 배열 순서와 엔티티 순서가 같다고 가정하지 않음 */
 		const FTransformFragment& TransformFragment = EntityManager.GetFragmentDataChecked<FTransformFragment>(Entity);
@@ -382,6 +428,161 @@ TArray<FMassEntityHandle> UJY_MassEnemySubsystem::SpawnWave(const UJY_EnemyDefin
 	return SpawnedEntities;
 }
 
+/* 공격 수치가 없는 적(공격 Trait 없음)은 공격하지 않으니 보지 않는다 */
+// [Server]
+void UJY_MassEnemySubsystem::EnsureAttackSetup(const UJY_EnemyDefinition& EnemyDefinition, FMassEntityHandle Entity, float AttackSeconds, float AttackHitSeconds) const
+{
+	const FMassEntityManager& EntityManager = GetEntityManager();
+	const FJY_EnemyAttackParams* AttackParams = EntityManager.GetConstSharedFragmentDataPtr<FJY_EnemyAttackParams>(Entity);
+	if (AttackParams == nullptr)
+		return;
+
+	ensureMsgf(AttackSeconds > 0.0f, TEXT("%s 의 모션 목록에 Attack 칸이 비어 있음"), *EnemyDefinition.GetName());
+	ensureMsgf(AttackHitSeconds >= 0.0f, TEXT("%s 의 Attack 칸 모션에 %s 노티파이가 없음 — 모션 시작 순간에 판정함"), *EnemyDefinition.GetName(), *JY_MassEnemy::AttackHitNotifyName.ToString());
+
+	/* 멈춘 자리에서 물어도 안 닿으면 공격이 영영 안 맞는다 */
+	const FJY_EnemyRangeParams* RangeParams = EntityManager.GetConstSharedFragmentDataPtr<FJY_EnemyRangeParams>(Entity);
+	if (RangeParams == nullptr)
+		return;
+
+	const FJY_HitShape& HitShape = AttackParams->HitShape;
+	const float AttackReach = HitShape.Offset.X + UJY_CombatQuerySubsystem::GetShapeReachRadius(HitShape);
+	ensureMsgf(AttackReach >= RangeParams->StopDistance, TEXT("%s 의 공격 판정 끝(%.0fcm)이 멈추는 거리(%.0fcm)보다 가까움"), *EnemyDefinition.GetName(), AttackReach, RangeParams->StopDistance);
+}
+
+// [Server]
+void UJY_MassEnemySubsystem::EnterAttackQueue(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams)
+{
+	FJY_AttackTokenPool& Pool = AttackTokenPools.FindOrAdd(&AttackParams);
+	Pool.MaxAttackers = AttackParams.MaxAttackers;
+	Pool.WaitingEntities.Add(Entity);
+}
+
+// [Server]
+void UJY_MassEnemySubsystem::LeaveAttackQueue(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams)
+{
+	FJY_AttackTokenPool* Pool = AttackTokenPools.Find(&AttackParams);
+	if (Pool == nullptr)
+		return;
+
+	Pool->WaitingEntities.Remove(Entity);
+	Pool->Attackers.Remove(Entity);
+	RemoveAttackTokenPoolIfEmpty(AttackParams);
+}
+
+// [Server]
+bool UJY_MassEnemySubsystem::HasAttackToken(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams) const
+{
+	const FJY_AttackTokenPool* Pool = AttackTokenPools.Find(&AttackParams);
+	if (Pool == nullptr)
+		return false;
+
+	return Pool->Attackers.Contains(Entity);
+}
+
+// [Server]
+void UJY_MassEnemySubsystem::TakeAttackToken(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams)
+{
+	FJY_AttackTokenPool& Pool = AttackTokenPools.FindOrAdd(&AttackParams);
+	Pool.MaxAttackers = AttackParams.MaxAttackers;
+	Pool.Attackers.Add(Entity);
+}
+
+// [Server]
+void UJY_MassEnemySubsystem::ReleaseAttackToken(FMassEntityHandle Entity, const FJY_EnemyAttackParams& AttackParams)
+{
+	FJY_AttackTokenPool* Pool = AttackTokenPools.Find(&AttackParams);
+	if (Pool == nullptr)
+		return;
+
+	Pool->Attackers.Remove(Entity);
+	RemoveAttackTokenPoolIfEmpty(AttackParams);
+}
+
+// [Server]
+void UJY_MassEnemySubsystem::RemoveAttackTokenPoolIfEmpty(const FJY_EnemyAttackParams& AttackParams)
+{
+	const FJY_AttackTokenPool* Pool = AttackTokenPools.Find(&AttackParams);
+	if (Pool == nullptr)
+		return;
+
+	if (Pool->Attackers.Num() == 0 && Pool->WaitingEntities.Num() == 0)
+	{
+		AttackTokenPools.Remove(&AttackParams);
+	}
+}
+
+// [Server]
+void UJY_MassEnemySubsystem::AddPendingEnemyAttack(const FJY_PendingEnemyAttack& PendingAttack)
+{
+	PendingEnemyAttacks.Add(PendingAttack);
+}
+
+/* 차례를 받은 적만 깨운다 — 그 적의 Wait 태스크가 Tick에서 차례를 확인하고 공격으로 넘어간다 */
+// [Server]
+void UJY_MassEnemySubsystem::GrantAttackTokens()
+{
+	TArray<FMassEntityHandle> GrantedEntities;
+	for (TPair<const FJY_EnemyAttackParams*, FJY_AttackTokenPool>& Pair : AttackTokenPools)
+	{
+		FJY_AttackTokenPool& Pool = Pair.Value;
+		while (Pool.Attackers.Num() < Pool.MaxAttackers && Pool.WaitingEntities.Num() > 0)
+		{
+			const FMassEntityHandle Entity = Pool.WaitingEntities[0];
+			Pool.WaitingEntities.RemoveAt(0);
+			Pool.Attackers.Add(Entity);
+			GrantedEntities.Add(Entity);
+		}
+	}
+
+	if (GrantedEntities.Num() == 0)
+		return;
+
+	UMassSignalSubsystem* SignalSubsystem = GetWorld()->GetSubsystem<UMassSignalSubsystem>();
+	JY_MassStateTreeWake::WakeEntitiesOutsideProcessing(*SignalSubsystem, GrantedEntities);
+}
+
+/*
+ * 플레이어 공격·함정과 같은 판정(FindActorsInShape)과 같은 입구(ApplyEnvironmentDamage)를 쓴다 — 대시 무적·사망도 그 입구가 거른다.
+ * 적 공격은 플레이어만 맞는다
+ */
+// [Server]
+void UJY_MassEnemySubsystem::ApplyPendingEnemyAttacks()
+{
+	if (PendingEnemyAttacks.Num() == 0)
+		return;
+
+	TArray<FJY_PendingEnemyAttack> EnemyAttacks = MoveTemp(PendingEnemyAttacks);
+	PendingEnemyAttacks.Reset();
+
+	const UWorld* World = GetWorld();
+	const APlayerController* PlayerController = World->GetFirstPlayerController();
+	if (PlayerController == nullptr)
+		return;
+
+	APawn* PlayerPawn = PlayerController->GetPawn();
+	if (PlayerPawn == nullptr)
+		return;
+
+	const UJY_CombatQuerySubsystem* CombatQuery = World->GetSubsystem<UJY_CombatQuerySubsystem>();
+	const FCollisionObjectQueryParams PawnQueryParams(ECC_Pawn);
+	for (const FJY_PendingEnemyAttack& EnemyAttack : EnemyAttacks)
+	{
+		TArray<AActor*> ActorsInShape;
+		CombatQuery->FindActorsInShape(EnemyAttack.HitShape, EnemyAttack.Origin, nullptr, PawnQueryParams, OUT ActorsInShape);
+		if (ActorsInShape.Contains(PlayerPawn) == false)
+			continue;
+
+		FJY_CombatTarget Target;
+		Target.Actor = PlayerPawn;
+		Target.Location = PlayerPawn->GetActorLocation();
+
+		FJY_HitPayload HitPayload;
+		HitPayload.BaseDamage = EnemyAttack.Damage;
+		CombatQuery->ApplyEnvironmentDamage(Target, HitPayload, EnemyAttack.Origin.GetLocation());
+	}
+}
+
 /* 타이머·방 입장 알림처럼 Mass 처리 바깥에서만 부른다 (MassEntityManager.cpp:846) */
 // [Server]
 void UJY_MassEnemySubsystem::DestroyAllEnemies()
@@ -402,6 +603,10 @@ void UJY_MassEnemySubsystem::DestroyAllEnemies()
 
 	/* 적이 0마리면 피해 Processor가 아예 돌지 않아(MassProcessor.h:122) 지운 적의 피해가 남는다 */
 	PendingHitsBuffer.Reset();
+
+	/* 한꺼번에 지우면 태스크를 나가지 않아(ExitState 없음) 차례가 돌아오지 않는다 */
+	AttackTokenPools.Reset();
+	PendingEnemyAttacks.Reset();
 }
 
 // [Server]

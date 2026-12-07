@@ -20,6 +20,8 @@ struct FJY_HitShape;
 struct FJY_CombatTarget;
 struct FMassExecutionContext;
 
+DECLARE_MULTICAST_DELEGATE(FJY_OnAliveEnemyCountReached);
+
 /* Mass 적을 만들고 지우는 곳 — 서버는 웨이브·치트로, 클라는 복제 데이터를 받아 자기 엔티티를 만든다 */
 UCLASS()
 class UJY_MassEnemySubsystem : public UWorldSubsystem
@@ -27,6 +29,8 @@ class UJY_MassEnemySubsystem : public UWorldSubsystem
 	GENERATED_BODY()
 
 public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 
 public:
@@ -35,6 +39,15 @@ public:
 
 	/* 서버 적을 전부 지운다 — 클라 적도 복제로 따라 지워진다 */
 	void DestroyAllEnemies();
+
+	/* 살아 있는(죽는 중이 아닌) 서버 적 수 */
+	int32 GetAliveEnemyCount() const { return AliveEnemyCount; }
+
+	/* 살아 있는 적이 이 수 이하가 되면 OnAliveEnemyCountReached를 한 번 보낸다 — 새로 걸면 이전 기준은 버린다 */
+	void WatchAliveEnemyCount(int32 Threshold);
+
+	/* 적 1마리가 죽기 시작함 (Dying 태스크가 부른다) — 살아 있는 수를 줄이고, 기준에 닿았으면 다음 PrePhysics 시작에 알린다 */
+	void NotifyEnemyDying();
 
 	/* 서버 적 전부를 한 방향으로 옮긴다 (치트 시험용) */
 	void MoveAllEnemies(const FVector& Offset);
@@ -126,11 +139,23 @@ private:
 	/* 클라 적 1마리가 지금 틀고 있는 칸의 모션을 AnimData대로 처음부터 다시 튼다 */
 	void RestartEnemyAnimation(FMassEntityHandle Entity, const FAnimSequenceTrackAutoPlayData& AnimData);
 
+public:
+	/* 살아 있는 적이 WatchAliveEnemyCount 기준에 닿음 (서버, 게임 스레드 — Mass PrePhysics 시작) */
+	FJY_OnAliveEnemyCountReached OnAliveEnemyCountReached;
+
 private:
 	/* 서버 */
 
 	UPROPERTY()
 	TObjectPtr<AJY_RoomEnemyNetActor> RoomEnemyNetActor;
+
+	int32 AliveEnemyCount = 0;
+
+	/* 알릴 기준 — INDEX_NONE이면 안 지켜봄 */
+	int32 AliveEnemyCountThreshold = INDEX_NONE;
+
+	/* 기준에 닿아 다음 PrePhysics 시작에 알릴 차례 */
+	bool bAliveEnemyCountReached = false;
 
 	FVector PlayerLocation = FVector::ZeroVector;
 

@@ -1,6 +1,7 @@
 #include "Mass/Behavior/JY_MassDyingTask.h"
 
 #include "Mass/JY_MassTypes.h"
+#include "Mass/Core/JY_MassEnemySubsystem.h"
 #include "MassCommonFragments.h"
 #include "MassMovementFragments.h"
 #include "MassNavigationFragments.h"
@@ -23,6 +24,7 @@ bool FJY_MassDyingTask::Link(FStateTreeLinker& Linker) //override
 	Linker.LinkExternalData(MoveTargetHandle);
 	Linker.LinkExternalData(TransformHandle);
 	Linker.LinkExternalData(DesiredMovementHandle);
+	Linker.LinkExternalData(MassEnemySubsystemHandle);
 	return true;
 }
 
@@ -33,6 +35,7 @@ void FJY_MassDyingTask::GetDependencies(UE::MassBehavior::FStateTreeDependencyBu
 	Builder.AddReadWrite(MoveTargetHandle);
 	Builder.AddReadWrite(TransformHandle);
 	Builder.AddReadWrite(DesiredMovementHandle);
+	Builder.AddReadWrite(MassEnemySubsystemHandle);
 }
 
 // [Server]
@@ -40,6 +43,10 @@ EStateTreeRunStatus FJY_MassDyingTask::EnterState(FStateTreeExecutionContext& Co
 {
 	FJY_EnemyBehaviorFragment& Behavior = Context.GetExternalData(BehaviorHandle);
 	Behavior.State = EJY_EnemyState::Dying;
+
+	/* 죽기 시작하는 순간이 한 번뿐이라 여기서 센다 — 남은 수 판단은 서브시스템이 한다 */
+	UJY_MassEnemySubsystem& MassEnemySubsystem = Context.GetExternalData(MassEnemySubsystemHandle);
+	MassEnemySubsystem.NotifyEnemyDying();
 
 	/* 날아가다 죽었으면 넉백을 끄고 바닥에 내려놓는다 — 위치의 Z는 바닥 높이 + 뜬 높이다 */
 	FJY_EnemyKnockbackFragment& Knockback = Context.GetExternalData(KnockbackHandle);

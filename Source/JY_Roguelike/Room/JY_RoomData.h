@@ -5,7 +5,7 @@
 #include "GameplayTagContainer.h"
 #include "JY_RoomData.generated.h"
 
-/* 방 하나의 정보 (에셋 DA_Room_*) — 맵을 불러오기 전에도 읽힌다. 몬스터 배치는 맵 안 스폰 지점이 가진다 */
+/* 방 하나의 정보 (에셋 DA_Room_*) — 맵을 불러오기 전에도 읽힌다. 웨이브 순서는 방 맵 World Settings, 몬스터 구성은 스폰 지점이 가진다 */
 UCLASS(Const)
 class UJY_RoomData : public UDataAsset
 {
@@ -18,8 +18,6 @@ public:
 
 	/* 전투 방인가 (Room.Type.Combat) — 아니면 들어가자마자 문이 열린다 */
 	bool IsCombatRoom() const;
-
-	int32 GetWaveCount() const { return WaveCount; }
 
 	float GetFirstWaveDelaySeconds() const { return FirstWaveDelaySeconds; }
 
@@ -35,10 +33,6 @@ private:
 	/* 방의 성격 (Room.Type.* — Combat·Combat.Start·Combat.Boss·Shop) */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Room", Meta = (Categories = "Room.Type"))
 	FGameplayTag RoomType;
-
-	/* 전투 방의 웨이브 수 — 맵 스폰 지점의 웨이브 번호는 1 ~ 이 값 */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Wave", Meta = (ClampMin = "0"))
-	int32 WaveCount = 1;
 
 	/* 방에 들어와서 첫 웨이브가 나올 때까지 (초) */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Wave", Meta = (ClampMin = "0.0"))

@@ -43,25 +43,19 @@ struct FJY_SpawnPointEnemy
 	int32 Count = 1;
 };
 
-/* 적이 나타나는 곳 — 무엇이 몇 마리 나올지도 이 지점이 정한다 */
+/* 적이 나타나는 곳 — 무엇이 몇 마리 나올지도 이 지점이 정한다. 몇 번째 웨이브에 쓰일지는 방 맵 World Settings의 Waves */
 UCLASS()
 class AJY_RoomEnemySpawnPoint : public AJY_RoomMarker
 {
 	GENERATED_BODY()
 
 public:
-	int32 GetWaveNumber() const { return WaveNumber; }
-
 	float GetSpawnRadius() const { return SpawnRadius; }
 
 	const TArray<FJY_SpawnPointEnemy>& GetEnemies() const { return Enemies; }
 
 private:
 	/* 설정값 — 레벨에 놓은 액터의 디테일 패널에서 수정 */
-
-	/* 이 지점이 쓰이는 웨이브 (1부터) — 방의 DA_Room_* 웨이브 수를 넘으면 안 된다 */
-	UPROPERTY(EditInstanceOnly, Category = "JY|Room", Meta = (ClampMin = "1"))
-	int32 WaveNumber = 1;
 
 	/* 이 반경 안 네비메시 위에 흩어져 나온다 — 벽 너머로는 안 나간다 (cm) */
 	UPROPERTY(EditInstanceOnly, Category = "JY|Room", Meta = (ClampMin = "0.0"))

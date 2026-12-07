@@ -5,6 +5,7 @@
 #include "Room/JY_RoomData.h"
 #include "Room/JY_RoomFlowSubsystem.h"
 #include "Room/JY_RoomMarker.h"
+#include "System/JY_WorldSettings.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "NavigationSystem.h"
@@ -19,20 +20,6 @@ namespace JY_RoomWave
 
 	/* 스폰 자리 하나를 찾을 때 무작위로 뽑아 볼 횟수 — 넘으면 지점 위에 세운다 */
 	constexpr int32 MaxSpawnLocationTries = 4;
-
-	TArray<const AJY_RoomEnemySpawnPoint*> FindSpawnPoints(const ULevel& RoomLevel)
-	{
-		TArray<const AJY_RoomEnemySpawnPoint*> SpawnPoints;
-		for (const AActor* Actor : RoomLevel.Actors)
-		{
-			const AJY_RoomEnemySpawnPoint* SpawnPoint = Cast<AJY_RoomEnemySpawnPoint>(Actor);
-			if (SpawnPoint != nullptr)
-			{
-				SpawnPoints.Add(SpawnPoint);
-			}
-		}
-		return SpawnPoints;
-	}
 }
 
 bool UJY_RoomWaveSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const //override
@@ -62,6 +49,9 @@ void UJY_RoomWaveSubsystem::OnWorldBeginPlay(UWorld& InWorld) //override
 
 	UJY_RoomFlowSubsystem* RoomFlow = InWorld.GetSubsystem<UJY_RoomFlowSubsystem>();
 	RoomFlow->OnRoomEntered.AddUObject(this, &ThisClass::HandleRoomEntered);
+
+	UJY_MassEnemySubsystem* MassEnemySubsystem = InWorld.GetSubsystem<UJY_MassEnemySubsystem>();
+	MassEnemySubsystem->OnAliveEnemyCountReached.AddUObject(this, &ThisClass::HandleAliveEnemyCountReached);
 }
 
 // [Server]
@@ -69,9 +59,10 @@ void UJY_RoomWaveSubsystem::HandleRoomEntered(const ULevel* RoomLevel, const UJY
 {
 	UWorld* World = GetWorld();
 	FTimerManager& TimerManager = World->GetTimerManager();
-	TimerManager.ClearTimer(FirstWaveTimerHandle);
+	TimerManager.ClearTimer(WaveTimerHandle);
 	TimerManager.ClearTimer(SpawnTimerHandle);
 	QueuedEnemySpawns.Reset();
+	CurrentWaveIndex = INDEX_NONE;
 
 	/* 지난 방에 남은 적 — 화면이 다 어두워진 뒤 불려 사라지는 게 안 보인다 (UJY_RoomFlowSubsystem::TryEnterNextRoom) */
 	UJY_MassEnemySubsystem* MassEnemySubsystem = World->GetSubsystem<UJY_MassEnemySubsystem>();
@@ -82,33 +73,39 @@ void UJY_RoomWaveSubsystem::HandleRoomEntered(const ULevel* RoomLevel, const UJY
 	if (RoomData->IsCombatRoom() == false)
 		return;
 
-	/* 웨이브 수(DA)와 지점 번호(맵)가 두 곳에 있다 — 어긋나면 그 지점은 영영 안 나오므로 드러낸다 */
-	const int32 WaveCount = RoomData->GetWaveCount();
-	ensureMsgf(WaveCount > 0, TEXT("%s는 전투 방인데 WaveCount가 0"), *RoomData->GetName());
-	for (const AJY_RoomEnemySpawnPoint* SpawnPoint : JY_RoomWave::FindSpawnPoints(*RoomLevel))
-	{
-		ensureMsgf(SpawnPoint->GetWaveNumber() <= WaveCount, TEXT("%s의 WaveNumber %d가 %s WaveCount %d보다 큼"), *SpawnPoint->GetName(), SpawnPoint->GetWaveNumber(), *RoomData->GetName(), WaveCount);
-	}
+	/* 웨이브가 없으면 클리어할 길이 없어 방에 갇힌다 */
+	if (ensureMsgf(GetCurrentRoomWaves().IsEmpty() == false, TEXT("%s는 전투 방인데 방 맵 World Settings에 Waves가 비어 있음"), *RoomData->GetName()) == false)
+		return;
 
 	/* 시간 0으로 SetTimer를 부르면 타이머가 지워지기만 한다 (TimerManager.cpp:673) */
 	const float FirstWaveDelaySeconds = RoomData->GetFirstWaveDelaySeconds();
 	if (FirstWaveDelaySeconds <= 0.0f)
 	{
-		StartWave(1);
+		StartWave(0);
 		return;
 	}
 
-	const FTimerDelegate StartFirstWave = FTimerDelegate::CreateUObject(this, &ThisClass::StartWave, 1);
-	TimerManager.SetTimer(FirstWaveTimerHandle, StartFirstWave, FirstWaveDelaySeconds, false);
+	const FTimerDelegate StartFirstWave = FTimerDelegate::CreateUObject(this, &ThisClass::StartWave, 0);
+	TimerManager.SetTimer(WaveTimerHandle, StartFirstWave, FirstWaveDelaySeconds, false);
+}
+
+/* 방 맵은 하위 레벨이라 월드의 것이 아니라 그 레벨의 World Settings다 — 레벨마다 자기 것을 갖는다 (Level.cpp:1481) */
+// [Server]
+const TArray<FJY_RoomWave>& UJY_RoomWaveSubsystem::GetCurrentRoomWaves() const
+{
+	const ULevel* RoomLevel = CurrentRoomLevel.Get();
+	const AJY_WorldSettings* RoomWorldSettings = CastChecked<AJY_WorldSettings>(RoomLevel->GetWorldSettings());
+	return RoomWorldSettings->GetWaves();
 }
 
 // [Server]
-void UJY_RoomWaveSubsystem::StartWave(int32 WaveNumber)
+void UJY_RoomWaveSubsystem::StartWave(int32 WaveIndex)
 {
-	const ULevel* RoomLevel = CurrentRoomLevel.Get();
-	for (const AJY_RoomEnemySpawnPoint* SpawnPoint : JY_RoomWave::FindSpawnPoints(*RoomLevel))
+	CurrentWaveIndex = WaveIndex;
+	const FJY_RoomWave& Wave = GetCurrentRoomWaves()[WaveIndex];
+	for (const AJY_RoomEnemySpawnPoint* SpawnPoint : Wave.SpawnPoints)
 	{
-		if (SpawnPoint->GetWaveNumber() != WaveNumber)
+		if (ensureMsgf(SpawnPoint != nullptr, TEXT("%s 웨이브 %d의 SpawnPoints에 빈 칸이 있음"), *CurrentRoomData->GetName(), WaveIndex) == false)
 			continue;
 
 		for (const FJY_SpawnPointEnemy& Enemy : SpawnPoint->GetEnemies())
@@ -192,9 +189,58 @@ void UJY_RoomWaveSubsystem::SpawnQueuedEnemies()
 		MassEnemySubsystem->SpawnWave(*Pair.Key, Pair.Value, SpawnWarningSeconds);
 	}
 
+	/* 다 낸 뒤에야 기준을 건다 — 나눠 내는 중엔 살아 있는 수가 작아 보여 바로 넘어가 버린다 */
 	if (QueuedEnemySpawns.IsEmpty() == true)
+	{
+		WatchCurrentWave();
 		return;
+	}
 
 	FTimerManager& TimerManager = World->GetTimerManager();
 	SpawnTimerHandle = TimerManager.SetTimerForNextTick(this, &ThisClass::SpawnQueuedEnemies);
+}
+
+/* 타이머에서 불려 Mass 처리 바깥이다 — 이미 기준 이하면 바로 넘어간다 */
+// [Server]
+void UJY_RoomWaveSubsystem::WatchCurrentWave()
+{
+	/* 마지막 웨이브는 전멸해야 클리어 */
+	const TArray<FJY_RoomWave>& Waves = GetCurrentRoomWaves();
+	const bool bLastWave = CurrentWaveIndex == Waves.Num() - 1;
+	const int32 Threshold = bLastWave == true ? 0 : Waves[CurrentWaveIndex].NextWaveAliveEnemyCount;
+
+	UWorld* World = GetWorld();
+	UJY_MassEnemySubsystem* MassEnemySubsystem = World->GetSubsystem<UJY_MassEnemySubsystem>();
+	if (MassEnemySubsystem->GetAliveEnemyCount() <= Threshold)
+	{
+		AdvanceWave();
+		return;
+	}
+
+	MassEnemySubsystem->WatchAliveEnemyCount(Threshold);
+}
+
+/* Mass 페이즈 시작 알림에서 불린다 — 스폰·보상 액터 생성은 Mass 틱과 떨어진 다음 틱에 한다 (처리 중 엔티티 생성 금지 MassEntityManager.cpp:846) */
+// [Server]
+void UJY_RoomWaveSubsystem::HandleAliveEnemyCountReached()
+{
+	UWorld* World = GetWorld();
+	FTimerManager& TimerManager = World->GetTimerManager();
+	WaveTimerHandle = TimerManager.SetTimerForNextTick(this, &ThisClass::AdvanceWave);
+}
+
+// [Server]
+void UJY_RoomWaveSubsystem::AdvanceWave()
+{
+	const TArray<FJY_RoomWave>& Waves = GetCurrentRoomWaves();
+	const int32 NextWaveIndex = CurrentWaveIndex + 1;
+	if (NextWaveIndex < Waves.Num())
+	{
+		StartWave(NextWaveIndex);
+		return;
+	}
+
+	UWorld* World = GetWorld();
+	UJY_RoomFlowSubsystem* RoomFlow = World->GetSubsystem<UJY_RoomFlowSubsystem>();
+	RoomFlow->ClearCurrentRoom();
 }

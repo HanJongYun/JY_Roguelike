@@ -27,6 +27,7 @@
 #include "MassSpawnerTypes.h"
 #include "MassSpawnLocationProcessor.h"
 #include "MassSimulationSubsystem.h"
+#include "MassSubsystemBase.h"
 #include "NavigationSystem.h"
 #include "NavMesh/RecastNavMesh.h"
 #include "GameFramework/Pawn.h"
@@ -100,6 +101,15 @@ namespace JY_MassEnemy
 	}
 }
 
+/* StateTree Task가 외부 데이터로 쓰는 서브시스템은 Mass 타입 정보가 있어야 한다 — 없으면 Processor를 만들 때 ensure (MassRequirements.cpp:98) */
+// [Server] [OwnClient]
+void UJY_MassEnemySubsystem::Initialize(FSubsystemCollectionBase& Collection) //override
+{
+	Super::Initialize(Collection);
+
+	UE::Mass::Subsystems::RegisterSubsystemType(Collection, GetClass(), UE::Mass::FSubsystemTypeTraits::Make<UJY_MassEnemySubsystem>());
+}
+
 /* 복제 Actor는 퍼시스턴트 레벨에 두어 방이 바뀌어도 남는다 */
 // [Server]
 void UJY_MassEnemySubsystem::OnWorldBeginPlay(UWorld& InWorld) //override
@@ -120,6 +130,13 @@ void UJY_MassEnemySubsystem::OnWorldBeginPlay(UWorld& InWorld) //override
 // [Server]
 void UJY_MassEnemySubsystem::HandlePrePhysicsStarted(float DeltaSeconds)
 {
+	/* Dying 태스크는 작업 스레드에서 돌 수 있어 알림은 여기(게임 스레드)서 보낸다 */
+	if (bAliveEnemyCountReached == true)
+	{
+		bAliveEnemyCountReached = false;
+		OnAliveEnemyCountReached.Broadcast();
+	}
+
 	const UWorld* World = GetWorld();
 	GravityZ = World->GetGravityZ();
 
@@ -361,6 +378,7 @@ TArray<FMassEntityHandle> UJY_MassEnemySubsystem::SpawnWave(const UJY_EnemyDefin
 		EntityByReplicationID.Add(ReplicationID, Entity);
 	}
 
+	AliveEnemyCount += SpawnedEntities.Num();
 	return SpawnedEntities;
 }
 
@@ -378,9 +396,30 @@ void UJY_MassEnemySubsystem::DestroyAllEnemies()
 
 	EntityByReplicationID.Reset();
 	RoomEnemyNetActor->RemoveAllEnemies();
+	AliveEnemyCount = 0;
+	AliveEnemyCountThreshold = INDEX_NONE;
+	bAliveEnemyCountReached = false;
 
 	/* 적이 0마리면 피해 Processor가 아예 돌지 않아(MassProcessor.h:122) 지운 적의 피해가 남는다 */
 	PendingHitsBuffer.Reset();
+}
+
+// [Server]
+void UJY_MassEnemySubsystem::WatchAliveEnemyCount(int32 Threshold)
+{
+	AliveEnemyCountThreshold = Threshold;
+}
+
+/* 죽음마다가 아니라 기준에 닿을 때 한 번만 알린다 — 범위기로 여럿이 한 프레임에 죽어도 받는 쪽 일은 한 번 */
+// [Server]
+void UJY_MassEnemySubsystem::NotifyEnemyDying()
+{
+	--AliveEnemyCount;
+	if (AliveEnemyCountThreshold == INDEX_NONE || AliveEnemyCount > AliveEnemyCountThreshold)
+		return;
+
+	AliveEnemyCountThreshold = INDEX_NONE;
+	bAliveEnemyCountReached = true;
 }
 
 /* 이번 프레임에 쌓인 상태이상은 아직 없다 — 피해 Processor가 반영한 뒤부터 보인다 */

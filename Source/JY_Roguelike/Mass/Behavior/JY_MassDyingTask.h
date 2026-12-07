@@ -9,6 +9,7 @@ struct FJY_EnemyKnockbackFragment;
 struct FMassDesiredMovementFragment;
 struct FMassMoveTargetFragment;
 struct FTransformFragment;
+class UJY_MassEnemySubsystem;
 
 /* StateTree는 Task마다 적별 데이터 타입을 요구한다 — 적마다 따로 들 값이 없어 비어 있다 (StateTreeCompiler.cpp:2108) */
 USTRUCT()
@@ -39,4 +40,5 @@ private:
 	TStateTreeExternalDataHandle<FMassMoveTargetFragment> MoveTargetHandle;
 	TStateTreeExternalDataHandle<FTransformFragment> TransformHandle;
 	TStateTreeExternalDataHandle<FMassDesiredMovementFragment> DesiredMovementHandle;
+	TStateTreeExternalDataHandle<UJY_MassEnemySubsystem> MassEnemySubsystemHandle;
 };

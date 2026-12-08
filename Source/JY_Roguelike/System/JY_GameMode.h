@@ -47,6 +47,9 @@ public:
 	/* 영혼석 더하기 (치트·보상) */
 	void AddSoulStones(APlayerController* Receiver, int32 Amount);
 
+	/* 골드 더하기 (구슬 흡수) */
+	void AddGold(APlayerController* Receiver, int32 Amount);
+
 private:
 	/* 요청한 플레이어가 제단 옆에 있나 */
 	bool IsUsableMetaAltar(const APlayerController* Requester, AActor* Altar) const;

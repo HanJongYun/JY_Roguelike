@@ -52,6 +52,7 @@ void UJY_HUDLayout::RefreshCombatPanel()
 
 	const ESlateVisibility CombatVisibility = WorldSettings->ShouldShowCombatHUD() == true ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
 	CombatPanel->SetVisibility(CombatVisibility);
+	GoldPanel->SetVisibility(CombatVisibility);
 }
 
 // [OwnClient]

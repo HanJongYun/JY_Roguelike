@@ -19,11 +19,13 @@ struct FJY_MetaRank
 	int32 Rank = 0;
 };
 
-/* 런이 끝나도 남는 플레이어 진행 (세이브 파일·PlayerState 복제 공용). 런 값·설정은 넣지 않는다 */
+/* 플레이어 진행 (PlayerState가 소유 클라에 복제). 위는 세이브 파일에 남는 값, 아래는 이번 런 동안만 쓰는 값 */
 USTRUCT(BlueprintType)
 struct FJY_PlayerProgress
 {
 	GENERATED_BODY()
+
+	//=========================== 저장 값 — 세이브 파일에 남는다
 
 	/* 영혼석 (메타 강화 화폐) */
 	UPROPERTY(BlueprintReadOnly, SaveGame)
@@ -40,6 +42,12 @@ struct FJY_PlayerProgress
 	/* 산 메타 강화 목록 (단계 0은 넣지 않음) */
 	UPROPERTY(BlueprintReadOnly, SaveGame)
 	TArray<FJY_MetaRank> MetaRanks;
+
+	//=========================== 런 값 — 세이브 파일에 안 남는다 (Transient)
+
+	/* 골드 (이번 런 화폐) */
+	UPROPERTY(BlueprintReadOnly, Transient)
+	int32 Gold = 0;
 
 	/* 강화 단계 조회 (없으면 0) */
 	int32 GetMetaRank(const FGameplayTag& UpgradeTag) const

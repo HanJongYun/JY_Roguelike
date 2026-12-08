@@ -231,6 +231,19 @@ void AJY_GameMode::AddSoulStones(APlayerController* Receiver, int32 Amount)
 	CommitProgress(PlayerState, NewProgress, EJY_ProgressCommitScope::ValuesOnly);
 }
 
+/* 골드는 런 값이라 저장하지 않는다 — CommitProgress(디스크 저장)를 거치지 않고 복제만 */
+// [Server]
+void AJY_GameMode::AddGold(APlayerController* Receiver, int32 Amount)
+{
+	AJY_PlayerState* PlayerState = Receiver != nullptr ? Receiver->GetPlayerState<AJY_PlayerState>() : nullptr;
+	if (PlayerState == nullptr || Amount <= 0)
+		return;
+
+	FJY_PlayerProgress NewProgress = PlayerState->GetProgress();
+	NewProgress.Gold = static_cast<int32>(FMath::Min<int64>(static_cast<int64>(NewProgress.Gold) + Amount, MAX_int32));
+	PlayerState->SetProgress(NewProgress);
+}
+
 /* 맵 이동·종료 시점 저장에 기대지 않고 바로 저장. 효과는 단계가 바뀔 때만 다시 건다 (불필요한 복제 방지) */
 // [Server]
 void AJY_GameMode::CommitProgress(AJY_PlayerState* PlayerState, const FJY_PlayerProgress& NewProgress, EJY_ProgressCommitScope Scope)

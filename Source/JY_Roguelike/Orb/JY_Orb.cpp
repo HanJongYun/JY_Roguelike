@@ -6,6 +6,7 @@
 #include "Mass/Core/JY_EnemyDefinition.h"
 #include "System/JY_AssetManager.h"
 #include "System/JY_GameData.h"
+#include "System/JY_GameMode.h"
 #include "Components/SphereComponent.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
@@ -137,12 +138,20 @@ void AJY_Orb::Absorb()
 	if (PlayerPawn == nullptr)
 		return;
 
+	const FJY_OrbLevel& OrbLevel = OrbData.Levels[Level];
+
+	AJY_GameMode* GameMode = GetWorld()->GetAuthGameMode<AJY_GameMode>();
+	if (GameMode != nullptr)
+	{
+		APlayerController* PlayerController = PlayerPawn->GetController<APlayerController>();
+		GameMode->AddGold(PlayerController, OrbLevel.Gold);
+	}
+
 	/* 플레이어 Pawn은 PlayerState의 ASC를 돌려준다 (AJY_Character — IAbilitySystemInterface) */
 	UJY_AbilitySystemComponent* JYASC = Cast<UJY_AbilitySystemComponent>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PlayerPawn));
 	if (JYASC == nullptr)
 		return;
 
-	const FJY_OrbLevel& OrbLevel = OrbData.Levels[Level];
 	JYASC->ReduceCooldowns(OrbLevel.CooldownReductionRate / JY_Orb::RateDenominator);
 }
 

@@ -20,7 +20,7 @@ private:
 	/* 뒤로가기 키(지금 Tab) → 정지 메뉴를 Menu 층에 올림 */
 	void HandleBackAction();
 
-	/* 이 맵 World Settings에 따라 전투 표시(체력 구슬) 보이기·숨기기 */
+	/* 이 맵 World Settings에 따라 전투 표시(체력 구슬·골드) 보이기·숨기기 */
 	void RefreshCombatPanel();
 
 protected:
@@ -29,6 +29,10 @@ protected:
 	/* 좌하단 체력 구슬 묶음 칸 — 로비에선 숨김 (AJY_WorldSettings::bShowCombatHUD) */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UWidget> CombatPanel;
+
+	/* 우하단 재화 묶음의 골드 줄 — 영혼석 위, 로비에선 숨김 (AJY_WorldSettings::bShowCombatHUD) */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UWidget> GoldPanel;
 
 private:
 	/* 설정값 — WBP_JY_HUD의 Class Defaults에서 수정 */

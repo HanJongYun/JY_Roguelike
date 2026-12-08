@@ -60,4 +60,10 @@ void UJY_ProgressViewModel::RefreshProgress()
 		DisplayedClearCount = Progress.ClearCount;
 		UE_MVVM_SET_PROPERTY_VALUE(ClearCountText, FText::AsNumber(Progress.ClearCount));
 	}
+
+	if (Progress.Gold != DisplayedGold)
+	{
+		DisplayedGold = Progress.Gold;
+		UE_MVVM_SET_PROPERTY_VALUE(GoldText, FText::AsNumber(Progress.Gold));
+	}
 }

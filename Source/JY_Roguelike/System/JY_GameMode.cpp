@@ -240,7 +240,7 @@ void AJY_GameMode::AddGold(APlayerController* Receiver, int32 Amount)
 		return;
 
 	FJY_PlayerProgress NewProgress = PlayerState->GetProgress();
-	NewProgress.Gold = static_cast<int32>(FMath::Min<int64>(static_cast<int64>(NewProgress.Gold) + Amount, MAX_int32));
+	NewProgress.Gold += Amount;
 	PlayerState->SetProgress(NewProgress);
 }
 

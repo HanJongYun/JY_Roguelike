@@ -643,7 +643,6 @@ void UJY_MassEnemySubsystem::SpawnPendingOrbDrops()
 		return;
 
 	TArray<FJY_PendingEnemyDeath> EnemyDeaths = MoveTemp(PendingEnemyDeaths);
-	PendingEnemyDeaths.Reset();
 
 	UWorld* World = GetWorld();
 	const UJY_GameData* GameData = UJY_AssetManager::Get().GetGameData();

@@ -140,18 +140,14 @@ void AJY_Orb::Absorb()
 
 	const FJY_OrbLevel& OrbLevel = OrbData.Levels[Level];
 
+	/* 구슬이 나오는 전투 맵은 모두 BP_JY_GameMode (World Settings·GlobalDefaultGameMode) */
 	AJY_GameMode* GameMode = GetWorld()->GetAuthGameMode<AJY_GameMode>();
-	if (GameMode != nullptr)
-	{
-		APlayerController* PlayerController = PlayerPawn->GetController<APlayerController>();
-		GameMode->AddGold(PlayerController, OrbLevel.Gold);
-	}
+	APlayerController* PlayerController = PlayerPawn->GetController<APlayerController>();
+	GameMode->AddGold(PlayerController, OrbLevel.Gold);
 
 	/* 플레이어 Pawn은 PlayerState의 ASC를 돌려준다 (AJY_Character — IAbilitySystemInterface) */
-	UJY_AbilitySystemComponent* JYASC = Cast<UJY_AbilitySystemComponent>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PlayerPawn));
-	if (JYASC == nullptr)
-		return;
-
+	UAbilitySystemComponent* AbilitySystemComponent = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PlayerPawn);
+	UJY_AbilitySystemComponent* JYASC = CastChecked<UJY_AbilitySystemComponent>(AbilitySystemComponent);
 	JYASC->ReduceCooldowns(OrbLevel.CooldownReductionRate / JY_Orb::RateDenominator);
 }
 

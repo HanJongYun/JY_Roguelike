@@ -13,7 +13,7 @@ struct FJY_OrbLevel
 {
 	GENERATED_BODY()
 
-	/* 바닥에 놓인 구슬 이펙트 */
+	/* 바닥에 놓인 구슬 이펙트 — 색은 Color를 User.Color로 넣는다 */
 	UPROPERTY(EditDefaultsOnly)
 	TObjectPtr<UNiagaraSystem> NiagaraSystem;
 
@@ -21,9 +21,9 @@ struct FJY_OrbLevel
 	UPROPERTY(EditDefaultsOnly, Meta = (ClampMin = "0.0"))
 	float Scale = 1.0f;
 
-	/* 먹었을 때 몸에서 터지는 이펙트 색 (AbsorbNiagaraSystem의 User.Color) */
+	/* 구슬 색 — 바닥 구슬과 먹었을 때 몸에서 터지는 이펙트에 같이 쓴다 (두 이펙트의 User.Color) */
 	UPROPERTY(EditDefaultsOnly)
-	FLinearColor AbsorbColor = FLinearColor::White;
+	FLinearColor Color = FLinearColor::White;
 
 	/* 스킬마다 전체 쿨타임의 이 비율만큼 줄인다 (만분율, 10000 = 쿨타임 초기화) */
 	UPROPERTY(EditDefaultsOnly, Meta = (ClampMin = "0", ClampMax = "10000"))

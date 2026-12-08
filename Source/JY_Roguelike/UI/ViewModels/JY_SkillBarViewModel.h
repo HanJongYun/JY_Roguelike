@@ -67,6 +67,8 @@ private:
 
 	FDelegateHandle CooldownTagChangedHandle;
 
+	FDelegateHandle GEDurationChangedHandle;
+
 	FDelegateHandle BlessingsChangedHandle;
 
 private:

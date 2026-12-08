@@ -30,6 +30,9 @@ void UJY_SkillBarViewModel::BindAbilitySystem(UJY_AbilitySystemComponent* InAbil
 	FOnGameplayEffectTagCountChanged& CooldownTagEvent = InAbilitySystemComponent->RegisterGameplayTagEvent(JYGameplayTags::Cooldown, EGameplayTagEventType::AnyCountChange);
 	CooldownTagChangedHandle = CooldownTagEvent.AddUObject(this, &ThisClass::HandleCooldownTagChanged);
 
+	/* 쿨타임이 줄면 태그 수는 그대로라 위 이벤트가 안 온다 — 남은 시간 변화는 따로 듣는다 */
+	GEDurationChangedHandle = InAbilitySystemComponent->OnGEDurationChanged.AddUObject(this, &ThisClass::RefreshCooldowns);
+
 	/* 구독은 "다음 변화"부터라 이미 복제돼 온 지금 값은 직접 한 번 채운다 */
 	RefreshSkills();
 }
@@ -44,10 +47,13 @@ void UJY_SkillBarViewModel::UnbindAbilitySystem()
 
 		FOnGameplayEffectTagCountChanged& CooldownTagEvent = OldAbilitySystemComponent->RegisterGameplayTagEvent(JYGameplayTags::Cooldown, EGameplayTagEventType::AnyCountChange);
 		CooldownTagEvent.Remove(CooldownTagChangedHandle);
+
+		OldAbilitySystemComponent->OnGEDurationChanged.Remove(GEDurationChangedHandle);
 	}
 
 	AbilitiesChangedHandle.Reset();
 	CooldownTagChangedHandle.Reset();
+	GEDurationChangedHandle.Reset();
 	AbilitySystemComponent.Reset();
 
 	BindOwnedBlessings(nullptr);
@@ -147,7 +153,7 @@ void UJY_SkillBarViewModel::RefreshSkills()
 	RefreshBorderColors();
 }
 
-/* 예측으로 건 쿨타임 GE가 서버 것으로 바뀔 때도 태그 수가 변해 다시 불린다 — 남은 시간이 서버 값으로 맞춰진다 */
+/* 쿨타임이 걸리거나 끝날 때(태그 수 변화), 길이가 바뀔 때(OnGEDurationChanged) 불린다 */
 // [OwnClient]
 void UJY_SkillBarViewModel::RefreshCooldowns()
 {

@@ -41,7 +41,7 @@ private:
 	/* 플레이어에게 날아가기 시작한다 — 날아가는 시간이 끝나면 흡수 */
 	void StartAttract(const APawn& PlayerPawn);
 
-	/* 날아가는 시간이 끝남 — 잠시 뒤 지운다 */
+	/* 날아가는 시간이 끝남 — 플레이어 쿨타임을 줄이고 잠시 뒤 지운다 */
 	void Absorb();
 
 	UFUNCTION()
@@ -81,4 +81,7 @@ private:
 	/* 서버 */
 
 	FTimerHandle AbsorbTimerHandle;
+
+	/* 끌어당긴 플레이어 — 흡수할 때 이 플레이어의 쿨타임을 줄인다 */
+	TWeakObjectPtr<const APawn> AttractPawn;
 };

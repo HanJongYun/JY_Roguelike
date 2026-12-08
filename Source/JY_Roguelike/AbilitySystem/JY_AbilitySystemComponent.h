@@ -17,8 +17,12 @@ public:
 	virtual void AbilitySpecInputPressed(FGameplayAbilitySpec& Spec) override;
 	virtual void AbilitySpecInputReleased(FGameplayAbilitySpec& Spec) override;
 	virtual void OnRep_ActivateAbilities() override;
+	virtual void OnGameplayEffectDurationChange(struct FActiveGameplayEffect& ActiveEffect) override;
 
 public:
+	/* 돌고 있는 스킬 쿨타임을 각 쿨타임 길이의 이 비율(0~1)만큼 줄이기 (서버) */
+	void ReduceCooldowns(float Rate);
+
 	/* 이 입력 태그를 가진 어빌리티를 눌림·누름 목록에 넣기 */
 	void AbilityInputTagPressed(const FGameplayTag& InputTag);
 
@@ -37,6 +41,9 @@ public:
 
 	/* [OwnClient] 가진 어빌리티 목록이 복제로 바뀜 — HUD 스킬 바가 칸을 다시 채운다 */
 	FSimpleMulticastDelegate OnAbilitiesReplicated;
+
+	/* [Server] [OwnClient] 걸려 있는 효과의 남은 시간이 바뀜 (쿨타임 감소) — HUD 스킬 바가 남은 쿨타임을 다시 읽는다 */
+	FSimpleMulticastDelegate OnGEDurationChanged;
 
 private:
 	/* 이번 프레임에 눌린 어빌리티 */

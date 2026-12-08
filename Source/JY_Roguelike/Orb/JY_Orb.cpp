@@ -1,6 +1,8 @@
 #include "Orb/JY_Orb.h"
 
 #include "Orb/JY_OrbData.h"
+#include "AbilitySystem/JY_AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
 #include "Mass/Core/JY_EnemyDefinition.h"
 #include "System/JY_AssetManager.h"
 #include "System/JY_GameData.h"
@@ -19,8 +21,15 @@
 
 namespace JY_Orb
 {
-	/* 흡수 이펙트 에셋(NS_JY_OrbAbsorbRing)에 만들어 둔 사용자 변수 이름 */
-	const FName AbsorbColorParameterName(TEXT("User.Color"));
+	/* 구슬 이펙트(NS_JY_Orb)·흡수 이펙트(NS_JY_OrbAbsorbRing)에 만들어 둔 사용자 변수 이름 */
+	const FName ColorParameterName(TEXT("User.Color"));
+	const FName DarkColorParameterName(TEXT("User.DarkColor"));
+
+	/* 구슬 안쪽 어두운 색 = 구슬 색 × 이 값 — 팩 재질 MI_Orb_1_red의 Color 1 ÷ Color 2 비율 */
+	constexpr float DarkColorScale = 0.125f;
+
+	/* FJY_OrbLevel::CooldownReductionRate는 만분율 */
+	constexpr float RateDenominator = 10000.0f;
 
 	const UJY_OrbData& GetOrbData()
 	{
@@ -73,6 +82,8 @@ void AJY_Orb::BeginPlay() //override
 	const FJY_OrbLevel& OrbLevel = OrbData.Levels[Level];
 	NiagaraComponent->SetAsset(OrbLevel.NiagaraSystem);
 	NiagaraComponent->SetRelativeScale3D(FVector(OrbLevel.Scale));
+	NiagaraComponent->SetVariableLinearColor(JY_Orb::ColorParameterName, OrbLevel.Color);
+	NiagaraComponent->SetVariableLinearColor(JY_Orb::DarkColorParameterName, OrbLevel.Color * JY_Orb::DarkColorScale);
 	NiagaraComponent->Activate(true);
 }
 
@@ -101,6 +112,7 @@ void AJY_Orb::StartAttract(const APawn& PlayerPawn)
 	const UJY_OrbData& OrbData = JY_Orb::GetOrbData();
 	const float Distance = FVector::Distance(GetActorLocation(), PlayerPawn.GetActorLocation());
 	FlightSeconds = FMath::Clamp(Distance / OrbData.AttractSpeed, OrbData.MinFlightSeconds, OrbData.MaxFlightSeconds);
+	AttractPawn = &PlayerPawn;
 
 	/* 클라가 아는 서버 시각(GetServerWorldTimeSeconds)과 같은 기준 (GameStateBase.cpp:160) */
 	const UWorld* World = GetWorld();
@@ -119,6 +131,19 @@ void AJY_Orb::Absorb()
 	/* 바로 지우면 끌림 알림이 늦게 간 클라에서 날아오던 구슬이 사라진다 */
 	const UJY_OrbData& OrbData = JY_Orb::GetOrbData();
 	SetLifeSpan(OrbData.AbsorbedDestroyDelaySeconds);
+
+	/* 날아오는 동안 플레이어가 죽어 Pawn이 사라졌으면 주지 않는다 */
+	const APawn* PlayerPawn = AttractPawn.Get();
+	if (PlayerPawn == nullptr)
+		return;
+
+	/* 플레이어 Pawn은 PlayerState의 ASC를 돌려준다 (AJY_Character — IAbilitySystemInterface) */
+	UJY_AbilitySystemComponent* JYASC = Cast<UJY_AbilitySystemComponent>(UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PlayerPawn));
+	if (JYASC == nullptr)
+		return;
+
+	const FJY_OrbLevel& OrbLevel = OrbData.Levels[Level];
+	JYASC->ReduceCooldowns(OrbLevel.CooldownReductionRate / JY_Orb::RateDenominator);
 }
 
 // [OwnClient]
@@ -182,7 +207,7 @@ void AJY_Orb::FinishFlight(const APawn* PlayerPawn)
 		return;
 
 	/* 첫 파티클이 나오기 전에 색을 넣으려고 꺼진 채로 만든 뒤 켠다 */
-	AbsorbComponent->SetVariableLinearColor(JY_Orb::AbsorbColorParameterName, OrbLevel.AbsorbColor);
+	AbsorbComponent->SetVariableLinearColor(JY_Orb::ColorParameterName, OrbLevel.Color);
 	AbsorbComponent->Activate();
 }
 

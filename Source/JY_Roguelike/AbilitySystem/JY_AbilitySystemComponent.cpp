@@ -144,3 +144,35 @@ void UJY_AbilitySystemComponent::OnRep_ActivateAbilities() //override
 
 	OnAbilitiesReplicated.Broadcast();
 }
+
+// [Server] [OwnClient]
+/* 서버는 ModifyActiveEffectStartTime에서, 조종 클라는 바뀐 시작 시각이 복제돼 올 때 불린다 (GameplayEffect.cpp:2915) */
+void UJY_AbilitySystemComponent::OnGameplayEffectDurationChange(FActiveGameplayEffect& ActiveEffect) //override
+{
+	Super::OnGameplayEffectDurationChange(ActiveEffect);
+
+	OnGEDurationChanged.Broadcast();
+}
+
+// [Server]
+/* 시작 시각을 당기면 엔진이 타이머를 다시 맞추고 지난 GE는 지우며 소유 클라에 복제한다 (GameplayEffect.cpp:5674) */
+void UJY_AbilitySystemComponent::ReduceCooldowns(float Rate)
+{
+	if (IsOwnerActorAuthoritative() == false)
+		return;
+
+	const FGameplayTagContainer CooldownTags(JYGameplayTags::Cooldown);
+	const FGameplayEffectQuery CooldownQuery = FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(CooldownTags);
+	const TArray<FActiveGameplayEffectHandle> CooldownHandles = GetActiveEffects(CooldownQuery);
+
+	/*
+	 * 다 줄어든 GE는 CheckDuration이 지우는데, 잠금이 없으면 바로 배열에서 빠져 엔진이 그 뒤에 쓰는 포인터가 엉뚱한 GE를 가리킨다.
+	 * 잠가 두면 지우기가 잠금이 풀릴 때로 미뤄진다 (GameplayEffect.cpp:4886)
+	 */
+	FScopedActiveGameplayEffectLock ActiveScopeLock(ActiveGameplayEffects);
+	for (const FActiveGameplayEffectHandle& CooldownHandle : CooldownHandles)
+	{
+		const float Duration = GetGameplayEffectDuration(CooldownHandle);
+		ModifyActiveEffectStartTime(CooldownHandle, -Duration * Rate);
+	}
+}

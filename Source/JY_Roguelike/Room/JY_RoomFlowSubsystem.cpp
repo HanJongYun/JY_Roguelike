@@ -1,6 +1,7 @@
 #include "Room/JY_RoomFlowSubsystem.h"
 #include "Room/JY_RegionData.h"
 #include "Room/JY_RoomData.h"
+#include "Orb/JY_Orb.h"
 #include "System/JY_AssetManager.h"
 #include "System/JY_GameData.h"
 #include "System/JY_WorldSettings.h"
@@ -202,6 +203,10 @@ void UJY_RoomFlowSubsystem::ClearCurrentRoom()
 		return;
 
 	SetRoomPhase(EJY_RoomPhase::Reward);
+
+	/* 남은 구슬은 놓쳐서 잃지 않게 전부 끌어온다 */
+	UWorld* World = GetWorld();
+	AJY_Orb::AttractAll(*World);
 }
 
 // [Server]

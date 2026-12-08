@@ -19,6 +19,7 @@ class UJY_EnemyDefinition;
 class UJY_BlessingData;
 class UJY_CheatSetData;
 class AJY_Object;
+class UJY_OrbData;
 
 /* 게임 전체가 같이 쓰는 데이터 한 벌 (에셋 DA_JY_GameData) */
 UCLASS(BlueprintType, Const)
@@ -116,4 +117,8 @@ public:
 	/* 플레이어 둘레 이 거리 안의 Mass 적에게만 길막이 캡슐을 놓는다 (cm) */
 	UPROPERTY(EditDefaultsOnly, Category = "Mass", Meta = (ClampMin = "0.0"))
 	float EnemyBlockerSearchRadius = 300.0f;
+
+	/* 적이 떨어뜨리는 구슬 (DA_JY_Orb) */
+	UPROPERTY(EditDefaultsOnly, Category = "Orb")
+	TObjectPtr<const UJY_OrbData> OrbData;
 };

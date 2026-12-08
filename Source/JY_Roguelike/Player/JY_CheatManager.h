@@ -78,6 +78,10 @@ public:
 	UFUNCTION(Exec, BlueprintAuthorityOnly)
 	void JYMassSpawnFront(int32 Count);
 
+	/* 내 둘레 4m에 구슬 N개 만들기 (예: JYSpawnOrb 0 8 — 레벨 0 = 일반, 1 = 엘리트) */
+	UFUNCTION(Exec, BlueprintAuthorityOnly)
+	void JYSpawnOrb(int32 OrbLevel, int32 Count);
+
 	/* Mass 적 전부를 X로 옮기기 — 클라에 따라오는지 보기 (예: JYMassMove 300) */
 	UFUNCTION(Exec, BlueprintAuthorityOnly)
 	void JYMassMove(float Distance);

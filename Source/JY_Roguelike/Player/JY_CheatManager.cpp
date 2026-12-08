@@ -10,6 +10,7 @@
 #include "Mass/Core/JY_MassEnemySubsystem.h"
 #include "Mass/JY_MassTypes.h"
 #include "Player/JY_CheatSetData.h"
+#include "Orb/JY_Orb.h"
 #include "Player/JY_PlayerController.h"
 #include "MassCommonFragments.h"
 #include "MassEntitySubsystem.h"
@@ -357,6 +358,25 @@ void UJY_CheatManager::JYMassSpawnFront(int32 Count)
 	UJY_MassEnemySubsystem* MassEnemySubsystem = GetWorld()->GetSubsystem<UJY_MassEnemySubsystem>();
 	MassEnemySubsystem->DestroyAllEnemies();
 	MassEnemySubsystem->SpawnWave(*GameData->EnemyDefinitions[0], SpawnLocations, 0.0f);
+}
+
+// [Server]
+void UJY_CheatManager::JYSpawnOrb(int32 OrbLevel, int32 Count)
+{
+	const APawn* Pawn = GetOuterAPlayerController()->GetPawn();
+	if (Pawn == nullptr || Count <= 0)
+		return;
+
+	/* 적이 떨어뜨릴 때처럼 발밑 높이에 놓는다 — 끌림 반경(2m) 밖이라 다가가며 볼 수 있다 */
+	const FVector FootLocation = Pawn->GetActorLocation() - FVector(0.0f, 0.0f, Pawn->GetSimpleCollisionHalfHeight());
+	const float RingRadius = 400.0f;
+	UWorld* World = GetWorld();
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const float AngleRadians = UE_TWO_PI * Index / Count;
+		const FVector Offset(FMath::Cos(AngleRadians) * RingRadius, FMath::Sin(AngleRadians) * RingRadius, 0.0f);
+		AJY_Orb::SpawnOrb(*World, OrbLevel, FootLocation + Offset);
+	}
 }
 
 // [Server]

@@ -6,6 +6,7 @@
 
 struct FJY_EnemyBehaviorFragment;
 struct FJY_EnemyKnockbackFragment;
+struct FJY_EnemyLastSentToClientFragment;
 struct FMassDesiredMovementFragment;
 struct FMassMoveTargetFragment;
 struct FTransformFragment;
@@ -37,6 +38,7 @@ protected:
 private:
 	TStateTreeExternalDataHandle<FJY_EnemyBehaviorFragment> BehaviorHandle;
 	TStateTreeExternalDataHandle<FJY_EnemyKnockbackFragment> KnockbackHandle;
+	TStateTreeExternalDataHandle<FJY_EnemyLastSentToClientFragment> LastSentToClientHandle;
 	TStateTreeExternalDataHandle<FMassMoveTargetFragment> MoveTargetHandle;
 	TStateTreeExternalDataHandle<FTransformFragment> TransformHandle;
 	TStateTreeExternalDataHandle<FMassDesiredMovementFragment> DesiredMovementHandle;

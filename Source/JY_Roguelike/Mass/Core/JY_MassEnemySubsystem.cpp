@@ -34,6 +34,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Room/JY_RoomFlowSubsystem.h"
+#include "Orb/JY_Orb.h"
 #include "System/JY_LogChannels.h"
 #include "StructUtils/InstancedStruct.h"
 
@@ -170,6 +171,9 @@ void UJY_MassEnemySubsystem::HandlePrePhysicsStarted(float DeltaSeconds)
 	/* 공격 태스크는 작업 스레드에서 돌 수 있어 판정만 쌓는다 — 플레이어 피해(GAS)·차례 나눠 주기는 여기(게임 스레드)서 */
 	ApplyPendingEnemyAttacks();
 	GrantAttackTokens();
+
+	/* 구슬 Actor 생성도 게임 스레드에서만 된다 */
+	SpawnPendingOrbDrops();
 
 	const UWorld* World = GetWorld();
 	GravityZ = World->GetGravityZ();
@@ -419,6 +423,7 @@ TArray<FMassEntityHandle> UJY_MassEnemySubsystem::SpawnWave(const UJY_EnemyDefin
 		/* 서버 엔티티 → 복제 데이터 연결. 클라는 반대 방향(EntityByReplicationID)으로 찾는다 */
 		FJY_EnemyLastSentToClientFragment& LastSentToClient = EntityManager.GetFragmentDataChecked<FJY_EnemyLastSentToClientFragment>(Entity);
 		LastSentToClient.ReplicationID = ReplicationID;
+		LastSentToClient.DefinitionIndex = static_cast<uint8>(DefinitionIndex);
 		LastSentToClient.LastSentState = EnemyState;
 
 		EntityByReplicationID.Add(ReplicationID, Entity);
@@ -617,14 +622,36 @@ void UJY_MassEnemySubsystem::WatchAliveEnemyCount(int32 Threshold)
 
 /* 죽음마다가 아니라 기준에 닿을 때 한 번만 알린다 — 범위기로 여럿이 한 프레임에 죽어도 받는 쪽 일은 한 번 */
 // [Server]
-void UJY_MassEnemySubsystem::NotifyEnemyDying()
+void UJY_MassEnemySubsystem::NotifyEnemyDying(const FVector& Location, uint8 DefinitionIndex)
 {
+	FJY_PendingEnemyDeath& PendingDeath = PendingEnemyDeaths.AddDefaulted_GetRef();
+	PendingDeath.Location = Location;
+	PendingDeath.DefinitionIndex = DefinitionIndex;
+
 	--AliveEnemyCount;
 	if (AliveEnemyCountThreshold == INDEX_NONE || AliveEnemyCount > AliveEnemyCountThreshold)
 		return;
 
 	AliveEnemyCountThreshold = INDEX_NONE;
 	bAliveEnemyCountReached = true;
+}
+
+// [Server]
+void UJY_MassEnemySubsystem::SpawnPendingOrbDrops()
+{
+	if (PendingEnemyDeaths.Num() == 0)
+		return;
+
+	TArray<FJY_PendingEnemyDeath> EnemyDeaths = MoveTemp(PendingEnemyDeaths);
+	PendingEnemyDeaths.Reset();
+
+	UWorld* World = GetWorld();
+	const UJY_GameData* GameData = UJY_AssetManager::Get().GetGameData();
+	for (const FJY_PendingEnemyDeath& EnemyDeath : EnemyDeaths)
+	{
+		const UJY_EnemyDefinition* EnemyDefinition = GameData->EnemyDefinitions[EnemyDeath.DefinitionIndex];
+		AJY_Orb::SpawnDrop(*World, *EnemyDefinition, EnemyDeath.Location);
+	}
 }
 
 /* 이번 프레임에 쌓인 상태이상은 아직 없다 — 피해 Processor가 반영한 뒤부터 보인다 */

@@ -33,6 +33,16 @@ struct FJY_PendingEnemyAttack
 	float Damage = 0.0f;
 };
 
+/* 죽기 시작한 적 1마리 — Dying 태스크가 넣고 서브시스템이 게임 스레드에서 구슬을 굴린다 */
+struct FJY_PendingEnemyDeath
+{
+	/* 죽은 자리 바닥 */
+	FVector Location;
+
+	/* UJY_GameData::EnemyDefinitions 배열 번호 */
+	uint8 DefinitionIndex = 0;
+};
+
 /* 적 종류 하나의 공격 차례 */
 struct FJY_AttackTokenPool
 {
@@ -69,8 +79,8 @@ public:
 	/* 살아 있는 적이 이 수 이하가 되면 OnAliveEnemyCountReached를 한 번 보낸다 — 새로 걸면 이전 기준은 버린다 */
 	void WatchAliveEnemyCount(int32 Threshold);
 
-	/* 적 1마리가 죽기 시작함 (Dying 태스크가 부른다) — 살아 있는 수를 줄이고, 기준에 닿았으면 다음 PrePhysics 시작에 알린다 */
-	void NotifyEnemyDying();
+	/* 적 1마리가 죽기 시작함 (Dying 태스크가 부른다) — 살아 있는 수를 줄이고, 기준 도달 알림·구슬 굴리기는 다음 PrePhysics 시작에 한다 */
+	void NotifyEnemyDying(const FVector& Location, uint8 DefinitionIndex);
 
 	/* 서버 적 전부를 한 방향으로 옮긴다 (치트 시험용) */
 	void MoveAllEnemies(const FVector& Offset);
@@ -164,6 +174,9 @@ private:
 	/* 쌓인 적 공격마다 모양 안에 플레이어가 있으면 피해를 준다 */
 	void ApplyPendingEnemyAttacks();
 
+	/* 쌓인 죽음마다 그 종류의 확률로 구슬을 떨어뜨린다 */
+	void SpawnPendingOrbDrops();
+
 	/* 종류마다 빈 차례를 줄 앞의 적부터 주고 깨운다 */
 	void GrantAttackTokens();
 
@@ -233,6 +246,9 @@ private:
 	/* 이번 프레임에 쌓인 적 공격 — 공격 태스크가 쌓고 PrePhysics 시작에 비운다 */
 	TArray<FJY_PendingEnemyAttack> PendingEnemyAttacks;
 
+	/* 이번 프레임에 죽기 시작한 적 — Dying 태스크가 쌓고 PrePhysics 시작에 비운다 */
+	TArray<FJY_PendingEnemyDeath> PendingEnemyDeaths;
+
 	/* 서버·클라 — ReplicationID로 내 엔티티 찾기 */
 
 	TMap<int32, FMassEntityHandle> EntityByReplicationID;
@@ -240,7 +256,7 @@ private:
 
 /*
  * Processor는 플로우 필드·플레이어 위치를 읽기만 한다 — 바꾸는 건 PrePhysics 시작 알림(게임 스레드)뿐이라 작업 스레드에서 읽어도 된다.
- * 태스크가 쓰는 값(공격 차례·쌓인 공격·살아 있는 수)은 ThreadSafeWrite = false라 쓰는 Processor끼리 동시에 돌지 않는다 (MassProcessorDependencySolver.cpp:1078)
+ * 태스크가 쓰는 값(공격 차례·쌓인 공격·살아 있는 수·쌓인 죽음)은 ThreadSafeWrite = false라 쓰는 Processor끼리 동시에 돌지 않는다 (MassProcessorDependencySolver.cpp:1078)
  */
 template<>
 struct TMassExternalSubsystemTraits<UJY_MassEnemySubsystem> final

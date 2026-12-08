@@ -100,6 +100,10 @@ struct FJY_EnemyLastSentToClientFragment : public FMassFragment
 	UPROPERTY()
 	int32 ReplicationID = INDEX_NONE;
 
+	/* 적 종류 — UJY_GameData::EnemyDefinitions 배열 번호. 죽을 때 구슬 확률을 찾는다 */
+	UPROPERTY()
+	uint8 DefinitionIndex = 0;
+
 	UPROPERTY()
 	FJY_EnemyState LastSentState;
 };

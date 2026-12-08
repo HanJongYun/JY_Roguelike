@@ -31,4 +31,12 @@ public:
 	/* 속성별 저항 (음수 = 약점, -5000 = 1.5배) */
 	UPROPERTY(EditDefaultsOnly, Category = "Combat", Meta = (Categories = "Element"))
 	TMap<FGameplayTag, int32> ElementResistances;
+
+	/* 떨어뜨릴 구슬 — DA_JY_Orb 레벨 표 번호 (0 = 일반, 1 = 엘리트) */
+	UPROPERTY(EditDefaultsOnly, Category = "Drop", Meta = (ClampMin = "0", ClampMax = "255"))
+	int32 OrbLevel = 0;
+
+	/* 죽을 때 구슬을 떨어뜨릴 확률 (1000 = 10%, 10000 = 확정) */
+	UPROPERTY(EditDefaultsOnly, Category = "Drop", Meta = (ClampMin = "0", ClampMax = "10000"))
+	int32 OrbDropRate = 0;
 };

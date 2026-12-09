@@ -52,13 +52,7 @@ void UJY_GameplayAbility_MeleeCombo::ActivateAbility(const FGameplayAbilitySpecH
 	MoveInputTask->OnMoveInput.AddDynamic(this, &ThisClass::OnMoveInput);
 	MoveInputTask->ReadyForActivation();
 
-	UJY_AbilitySystemComponent* JYASC = GetJYAbilitySystemComponentFromActorInfo();
-	const FPredictionKey ActivationPredictionKey = ActivationInfo.GetActivationPredictionKey();
-	FScopedPredictionWindow ScopedPrediction(JYASC, ActivationPredictionKey);
-
-	const FVector Direction = ComputeCursorDirection();
-	const FGameplayTag ComboTag = MakeStartTag();
-	DirectionTask->SendDirection(Direction, ComboTag);
+	SendStartDirection(DirectionTask, ActivationInfo);
 }
 
 // [Server] [OwnClient]

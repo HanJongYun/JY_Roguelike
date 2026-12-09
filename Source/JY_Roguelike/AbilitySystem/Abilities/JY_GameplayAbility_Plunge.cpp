@@ -1,8 +1,6 @@
 #include "AbilitySystem/Abilities/JY_GameplayAbility_Plunge.h"
 #include "AbilitySystem/JY_AbilitySystemComponent.h"
-#include "AbilitySystem/Tasks/JY_AbilityTask_WaitDirection.h"
 #include "AbilitySystem/Tasks/JY_AbilityTask_WaitLanded.h"
-#include "Skill/JY_SkillData.h"
 #include "System/JY_GameplayTags.h"
 #include "Animation/JY_AnimNotify_GameplayEvent.h"
 #include "Abilities/Tasks/AbilityTask_ApplyRootMotionConstantForce.h"
@@ -19,93 +17,50 @@ UJY_GameplayAbility_Plunge::UJY_GameplayAbility_Plunge(const FObjectInitializer&
 	: Super(ObjectInitializer)
 {
 }
-
 // [Server] [OwnClient]
-/* 공중 여부는 조종 클라가 정해 첫 방향과 함께 보낸다 (MakeStartTag) */
+/* 공중 여부는 조종 클라가 정해 첫 방향과 함께 보낸다 (MakeStartTag) — 부모가 방향을 보내기 전에 하강·착지 대기를 건다 */
 void UJY_GameplayAbility_Plunge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) //override
 {
-	UJY_AbilityTask_WaitDirection* DirectionTask = UJY_AbilityTask_WaitDirection::WaitDirection(this, false);
-	DirectionTask->OnDirection.AddDynamic(this, &ThisClass::OnDirectionReceived);
-	DirectionTask->ReadyForActivation();
-
 	UAbilityTask_WaitGameplayEvent* DiveStartTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, JYGameplayTags::Event_Skill_DiveStart, nullptr, false);
 	DiveStartTask->EventReceived.AddDynamic(this, &ThisClass::OnDiveStartEvent);
 	DiveStartTask->ReadyForActivation();
-
-	UAbilityTask_WaitGameplayEvent* HitTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, JYGameplayTags::Event_Skill_Hit, nullptr, false);
-	HitTask->EventReceived.AddDynamic(this, &ThisClass::OnHitEvent);
-	HitTask->ReadyForActivation();
 
 	UJY_AbilityTask_WaitLanded* LandedTask = UJY_AbilityTask_WaitLanded::WaitLanded(this);
 	LandedTask->OnLanded.AddDynamic(this, &ThisClass::OnLanded);
 	LandedTask->ReadyForActivation();
 
-	if (ActorInfo->IsLocallyControlled() == false)
-		return;
-
-	StartMoveCancelListener();
-
-	UJY_AbilitySystemComponent* JYASC = GetJYAbilitySystemComponentFromActorInfo();
-	const FPredictionKey ActivationPredictionKey = ActivationInfo.GetActivationPredictionKey();
-	FScopedPredictionWindow ScopedPrediction(JYASC, ActivationPredictionKey);
-
-	const FVector Direction = ComputeCursorDirection();
-	const FGameplayTag StartTag = MakeStartTag();
-	DirectionTask->SendDirection(Direction, StartTag);
+	Super::ActivateAbility(Handle, ActorInfo, ActivationInfo, TriggerEventData);
 }
 
 // [Server] [OwnClient]
-void UJY_GameplayAbility_Plunge::OnDirectionReceived(const FVector& Direction, FGameplayTag ApplicationTag)
+bool UJY_GameplayAbility_Plunge::CanStartSkill(const FGameplayTag& ApplicationTag) //override
 {
-	if (Direction.IsNearlyZero() == true)
-	{
-		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
-		return;
-	}
-
 	bAirPlunge = ApplicationTag.MatchesTagExact(JYGameplayTags::Ability_Start_Air);
 
-	/* 비용(쿨타임)을 내기 전에 검사 */
-	if (ensureMsgf(PlungeMontage != nullptr, TEXT("%s에 내려찍기 몽타주가 없음"), *GetNameSafe(this)) == false)
-	{
-		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
-		return;
-	}
-
 	/* 칼이 땅을 치는 시각은 몽타주 노티파이에서 — 애니를 바꾸면 노티파이만 옮기면 됨 */
-	const bool bSlamPoseFound = UJY_AnimNotify_GameplayEvent::FindEventTime(PlungeMontage, JYGameplayTags::Event_Skill_SlamPose, OUT SlamPoseTime);
-	if (ensureMsgf(bSlamPoseFound == true, TEXT("%s에 Event.Skill.SlamPose 노티파이가 없음"), *GetNameSafe(PlungeMontage)) == false)
-	{
-		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
-		return;
-	}
+	const bool bSlamPoseFound = UJY_AnimNotify_GameplayEvent::FindEventTime(Montage, JYGameplayTags::Event_Skill_SlamPose, OUT SlamPoseTime);
+	return ensureMsgf(bSlamPoseFound == true, TEXT("%s에 Event.Skill.SlamPose 노티파이가 없음"), *GetNameSafe(Montage));
+}
 
-	if (CommitAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo) == false)
-	{
-		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
-		return;
-	}
+// [Server] [OwnClient]
+/* 땅 — 예측한 착지 시각에 칼이 닿게 처음부터 속도를 맞춤 (바닥이 안 보이면 LeapDuration). 서버·조종 클라가 같은 지형으로 같은 값을 얻어 RPC가 필요 없다 */
+float UJY_GameplayAbility_Plunge::ComputeMontagePlayRate(const FVector& Direction) const //override
+{
+	if (bAirPlunge == true)
+		return PlayRate;
 
-	FaceDirection(Direction);
+	float LandingTime = LeapDuration;
+	PredictLeapLandingTime(Direction, OUT LandingTime);
+	return ComputeSlamPlayRate(SlamPoseTime, LandingTime);
+}
+
+// [Server] [OwnClient]
+void UJY_GameplayAbility_Plunge::OnSkillStarted(const FVector& Direction) //override
+{
 	PlungeDirection = Direction;
-
 	const AActor* AvatarActor = GetAvatarActorFromActorInfo();
 	const FVector AvatarLocation = AvatarActor->GetActorLocation();
 	PlungeStartHeight = AvatarLocation.Z;
-
-	/*
-	 * 땅 — 예측한 착지 시각에 칼이 닿게 처음부터 속도를 맞춤 (바닥이 안 보이면 LeapDuration)
-	 * 서버·조종 클라가 같은 지형으로 같은 값을 얻어 RPC가 필요 없다
-	 */
-	float MontagePlayRate = PlayRate;
-	if (bAirPlunge == false)
-	{
-		float LandingTime = LeapDuration;
-		PredictLeapLandingTime(Direction, OUT LandingTime);
-		MontagePlayRate = ComputeSlamPlayRate(SlamPoseTime, LandingTime);
-	}
-
-	PlayMontageUntilEnd(PlungeMontage, MontagePlayRate);
 
 	if (bAirPlunge == true)
 		return;
@@ -169,7 +124,7 @@ void UJY_GameplayAbility_Plunge::MatchSlamToLanding(const FVector& DiveVelocity)
 
 	const float FallTime = GroundHit.Distance / DiveSpeedTotal;
 	const UAnimInstance* AnimInstance = CurrentActorInfo->GetAnimInstance();
-	const float MontagePosition = AnimInstance->Montage_GetPosition(PlungeMontage);
+	const float MontagePosition = AnimInstance->Montage_GetPosition(Montage);
 	const float SlamTimeLeft = SlamPoseTime - MontagePosition;
 	if (SlamTimeLeft <= 0.0f || FallTime <= UE_KINDA_SMALL_NUMBER)
 		return;
@@ -271,19 +226,15 @@ void UJY_GameplayAbility_Plunge::OnLanded(const FHitResult& Hit)
  * 낙하 높이는 타격 시점 Z로 — 서버는 섹션 이동 RPC가 자기 착지보다 먼저 올 수 있다
  * 시작 높이 기준이라 도약 높이 자체는 치지 않는다
  */
-void UJY_GameplayAbility_Plunge::OnHitEvent(FGameplayEventData Payload)
+FJY_HitShape UJY_GameplayAbility_Plunge::MakeHitShapeForEvent(int32 EventIndex, FTransform& InOutOrigin) const //override
 {
-	const FJY_SkillEntry& SkillEntry = GetCurrentSkillEntry();
-	const FTransform HitOrigin = GetAvatarHitOrigin();
-
-	const FVector HitLocation = HitOrigin.GetLocation();
+	const FVector HitLocation = InOutOrigin.GetLocation();
 	const float FallHeight = PlungeStartHeight - HitLocation.Z;
 	const float FallAlpha = FMath::Clamp(FallHeight / FallHeightForMaxRadius, 0.0f, 1.0f);
 	const float FallRadiusScale = FMath::Lerp(1.0f, MaxFallRadiusScale, FallAlpha);
 
-	const FJY_HitShape ScaledShape = ScaleHitShape(HitShape, FallRadiusScale);
-	ApplyHitInShape(ScaledShape, HitOrigin, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.HitCueTag, SkillEntry.HitCameraShake);
-	SpawnHitActors(SkillEntry.HitSpawnActors, SkillEntry.SkillTag, HitLocation);
+	const FJY_HitShape BaseShape = Super::MakeHitShapeForEvent(EventIndex, InOutOrigin);
+	return ScaleHitShape(BaseShape, FallRadiusScale);
 }
 
 void UJY_GameplayAbility_Plunge::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) //override

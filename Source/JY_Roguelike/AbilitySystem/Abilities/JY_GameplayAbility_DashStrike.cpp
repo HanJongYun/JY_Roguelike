@@ -26,7 +26,7 @@ namespace JY_DashStrike
 }
 
 // [Server] [OwnClient]
-void UJY_GameplayAbility_DashStrike::OnSkillStarted() //override
+void UJY_GameplayAbility_DashStrike::OnSkillStarted(const FVector& Direction) //override
 {
 	const AActor* AvatarActor = GetAvatarActorFromActorInfo();
 	StartLocation = AvatarActor->GetActorLocation();

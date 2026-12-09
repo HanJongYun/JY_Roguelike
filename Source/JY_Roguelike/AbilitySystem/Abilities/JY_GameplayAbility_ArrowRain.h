@@ -120,14 +120,7 @@ private:
 protected:
 	/* 설정값 — GA_JY_Skill_ArrowRain 의 Class Defaults */
 
-	/* 섹션: 시작 → 조준(스스로 반복) → 발사 … → 끝 */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|ArrowRain")
-	TObjectPtr<UAnimMontage> Montage;
-
-	UPROPERTY(EditDefaultsOnly, Category = "JY|ArrowRain", Meta = (ClampMin = "0.1"))
-	float PlayRate = 1.0f;
-
-	/* 클릭하면 넘어갈 발사 섹션 */
+	/* 클릭하면 넘어갈 발사 섹션 — 몽타주(Montage) 섹션: 시작 → 조준(스스로 반복) → 발사 … → 끝 */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|ArrowRain")
 	FName FireSectionName = TEXT("Burst1");
 

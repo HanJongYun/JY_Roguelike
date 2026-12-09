@@ -4,7 +4,6 @@
 #include "AbilitySystem/Abilities/JY_GameplayAbility_Skill.h"
 #include "JY_GameplayAbility_Plunge.generated.h"
 
-class UAnimMontage;
 class UAbilityTask_ApplyRootMotionConstantForce;
 class UAbilityTask_ApplyRootMotionJumpForce;
 
@@ -20,6 +19,10 @@ public:
 protected:
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
+	virtual bool CanStartSkill(const FGameplayTag& ApplicationTag) override;
+	virtual float ComputeMontagePlayRate(const FVector& Direction) const override;
+	virtual void OnSkillStarted(const FVector& Direction) override;
+	virtual FJY_HitShape MakeHitShapeForEvent(int32 EventIndex, FTransform& InOutOrigin) const override;
 
 private:
 	/* [OwnClient] 공중 하강 — 땅까지 걸릴 시간을 재서 착지 순간 SlamPoseTime이 되게 재생 속도 조절 */
@@ -31,31 +34,19 @@ private:
 	/* 칼이 땅을 치는 자세까지 남은 몽타주 시간을 착지까지 걸리는 시간에 맞추는 재생 속도 */
 	float ComputeSlamPlayRate(float SlamTimeLeft, float FallTime) const;
 
-	/* [Server] [OwnClient] 방향 도착 — 땅/공중 결정·비용·몽타주·땅 도약 */
-	UFUNCTION()
-	void OnDirectionReceived(const FVector& Direction, FGameplayTag ApplicationTag);
-
 	/* 공중 — 하강 시작 노티파이 */
 	UFUNCTION()
 	void OnDiveStartEvent(FGameplayEventData Payload);
-
-	UFUNCTION()
-	void OnHitEvent(FGameplayEventData Payload);
 
 	/* 착지하면 하강 멈춤, 조종 클라는 착지 섹션으로 */
 	UFUNCTION()
 	void OnLanded(const FHitResult& Hit);
 
 protected:
-	/* 설정값 — GA_JY_Skill_Plunge 의 Class Defaults */
-
-	/* 땅·공중 공용 몽타주 — 노티파이 DiveStart(공중), SlamPose(칼이 땅 치는 프레임), Hit(착지 섹션) */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
-	TObjectPtr<UAnimMontage> PlungeMontage;
-
-	/* 몽타주 재생 속도 */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill", Meta = (ClampMin = "0.1"))
-	float PlayRate = 1.0f;
+	/*
+	 * 설정값 — GA_JY_Skill_Plunge 의 Class Defaults
+	 * 몽타주(Montage)는 땅·공중 공용 — 노티파이 DiveStart(공중), SlamPose(칼이 땅 치는 프레임), Hit(착지 섹션). 충격 판정은 HitShapes 첫 칸(낙하 높이 배율 전)
+	 */
 
 	/* 높은 곳에서 떨어질 때 내려찍는 동작이 느려지는 한계 (재생 속도) */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill", Meta = (ClampMin = "0.05"))
@@ -64,10 +55,6 @@ protected:
 	/* 몽타주의 착지 섹션 */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
 	FName LandSectionName = TEXT("End");
-
-	/* 충격 판정 (낙하 높이 배율 전) */
-	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill")
-	FJY_HitShape HitShape;
 
 	/* 땅 도약 — 최고 높이 (cm) */
 	UPROPERTY(EditDefaultsOnly, Category = "JY|Skill", Meta = (ClampMin = "0"))

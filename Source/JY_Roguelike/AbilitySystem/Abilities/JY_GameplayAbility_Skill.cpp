@@ -1,5 +1,6 @@
 #include "AbilitySystem/Abilities/JY_GameplayAbility_Skill.h"
 #include "AbilitySystem/JY_AbilitySystemComponent.h"
+#include "AbilitySystem/Tasks/JY_AbilityTask_WaitDirection.h"
 #include "AbilitySystem/Tasks/JY_AbilityTask_WaitMoveInput.h"
 #include "Animation/JY_AnimNotifyState_CancelWindow.h"
 #include "Skill/JY_SkillData.h"
@@ -7,6 +8,7 @@
 #include "System/JY_GameplayTags.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
+#include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_GameplayAbility_Skill)
 
@@ -181,4 +183,99 @@ void UJY_GameplayAbility_Skill::OnMoveInput()
 		return;
 
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+}
+
+// [Server] [OwnClient]
+/* 조종 클라가 커서 방향을 보내고 서버는 도착하면 시작 */
+void UJY_GameplayAbility_Skill::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) //override
+{
+	UJY_AbilityTask_WaitDirection* DirectionTask = UJY_AbilityTask_WaitDirection::WaitDirection(this, false);
+	DirectionTask->OnDirection.AddDynamic(this, &ThisClass::OnDirectionReceived);
+	DirectionTask->ReadyForActivation();
+
+	UAbilityTask_WaitGameplayEvent* HitTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, JYGameplayTags::Event_Skill_Hit, nullptr, false);
+	HitTask->EventReceived.AddDynamic(this, &ThisClass::OnHitEvent);
+	HitTask->ReadyForActivation();
+
+	if (ActorInfo->IsLocallyControlled() == false)
+		return;
+
+	StartMoveCancelListener();
+	SendStartDirection(DirectionTask, ActivationInfo);
+}
+
+// [Server] [OwnClient]
+void UJY_GameplayAbility_Skill::OnDirectionReceived(const FVector& Direction, FGameplayTag ApplicationTag)
+{
+	if (Direction.IsNearlyZero() == true)
+	{
+		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
+		return;
+	}
+
+	/* 비용(쿨타임)을 내기 전에 검사 */
+	if (ensureMsgf(Montage != nullptr, TEXT("%s에 Montage가 없음"), *GetNameSafe(this)) == false)
+	{
+		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
+		return;
+	}
+
+	if (CanStartSkill(ApplicationTag) == false)
+	{
+		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
+		return;
+	}
+
+	if (CommitAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo) == false)
+	{
+		EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
+		return;
+	}
+
+	FaceDirection(Direction);
+	HitEventIndex = 0;
+	const float MontagePlayRate = ComputeMontagePlayRate(Direction);
+	OnSkillStarted(Direction);
+	PlayMontageUntilEnd(Montage, MontagePlayRate, StartSectionName, RootMotionScale);
+}
+
+bool UJY_GameplayAbility_Skill::CanStartSkill(const FGameplayTag& ApplicationTag)
+{
+	return true;
+}
+
+float UJY_GameplayAbility_Skill::ComputeMontagePlayRate(const FVector& Direction) const
+{
+	return PlayRate;
+}
+
+void UJY_GameplayAbility_Skill::OnSkillStarted(const FVector& Direction)
+{
+}
+
+FJY_HitShape UJY_GameplayAbility_Skill::MakeHitShapeForEvent(int32 EventIndex, FTransform& InOutOrigin) const
+{
+	if (ensureMsgf(HitShapes.Num() > 0, TEXT("%s에 HitShapes가 없음"), *GetNameSafe(this)) == false)
+		return FJY_HitShape();
+
+	const int32 ShapeIndex = FMath::Min(EventIndex, HitShapes.Num() - 1);
+	return HitShapes[ShapeIndex];
+}
+
+// [Server] [OwnClient]
+void UJY_GameplayAbility_Skill::OnHitEvent(FGameplayEventData Payload)
+{
+	OnSkillHit();
+}
+
+// [Server] [OwnClient]
+void UJY_GameplayAbility_Skill::OnSkillHit()
+{
+	FTransform HitOrigin = GetAvatarHitOrigin();
+	const FJY_HitShape EventShape = MakeHitShapeForEvent(HitEventIndex, OUT HitOrigin);
+	++HitEventIndex;
+
+	const FJY_SkillEntry& SkillEntry = GetCurrentSkillEntry();
+	ApplyHitInShape(EventShape, HitOrigin, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.HitCueTag, SkillEntry.HitCameraShake);
+	SpawnHitActors(SkillEntry.HitSpawnActors, SkillEntry.SkillTag, HitOrigin.GetLocation());
 }

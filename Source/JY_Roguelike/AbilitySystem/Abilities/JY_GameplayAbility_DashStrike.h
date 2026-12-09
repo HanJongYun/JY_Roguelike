@@ -1,13 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "AbilitySystem/Abilities/JY_GameplayAbility_SkillMontage.h"
+#include "AbilitySystem/Abilities/JY_GameplayAbility_Skill.h"
 #include "Combat/JY_CombatTypes.h"
 #include "JY_GameplayAbility_DashStrike.generated.h"
 
 /* 돌진 공격 (발도) — 루트모션으로 돌진하고, 지나간 경로 상자 안 적을 확정해 두었다가 칼 넣는 순간 하나씩 벤다. 연출은 몽타주 노티파이·큐 */
 UCLASS(Abstract)
-class UJY_GameplayAbility_DashStrike : public UJY_GameplayAbility_SkillMontage
+class UJY_GameplayAbility_DashStrike : public UJY_GameplayAbility_Skill
 {
 	GENERATED_BODY()
 
@@ -15,7 +15,7 @@ protected:
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
 	virtual FJY_HitShape MakeHitShapeForEvent(int32 EventIndex, FTransform& InOutOrigin) const override;
-	virtual void OnSkillStarted() override;
+	virtual void OnSkillStarted(const FVector& Direction) override;
 	virtual void OnSkillHit() override;
 
 private:

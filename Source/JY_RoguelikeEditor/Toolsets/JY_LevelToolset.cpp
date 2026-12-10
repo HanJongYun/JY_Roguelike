@@ -10,6 +10,9 @@
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
 #include "NavMesh/RecastNavMesh.h"
+#include "Engine/Blueprint.h"
+#include "FileHelpers.h"
+#include "UObject/UObjectHash.h"
 
 FString UJY_LevelToolset::AddStreamingLevel(const FString& LevelPackageName, const FVector& Location)
 {
@@ -129,4 +132,42 @@ FString UJY_LevelToolset::RunPIEConsoleCommand(int32 PIEInstance, const FString&
 	}
 
 	return TEXT("No PIE world with that instance");
+}
+
+TArray<FString> UJY_LevelToolset::FixBlueprintSubobjectFlags(const FString& BlueprintPath)
+{
+	TArray<FString> Fixed;
+
+	const UBlueprint* Blueprint = LoadObject<UBlueprint>(nullptr, *BlueprintPath);
+	if (Blueprint == nullptr || Blueprint->GeneratedClass == nullptr)
+	{
+		Fixed.Add(TEXT("NotFound"));
+		return Fixed;
+	}
+
+	UObject* DefaultObject = Blueprint->GeneratedClass->GetDefaultObject();
+	TArray<UObject*> Subobjects;
+	GetObjectsWithOuter(DefaultObject, OUT Subobjects, true);
+
+	/* 원본이 다른 파일(맵)에서 참조되려면 Public, 사본의 원본 역할을 하려면 ArchetypeObject가 있어야 한다 */
+	const EObjectFlags RequiredFlags = RF_Public | RF_ArchetypeObject;
+	for (UObject* Subobject : Subobjects)
+	{
+		if (Subobject->HasAllFlags(RequiredFlags) == true)
+		{
+			continue;
+		}
+
+		Fixed.Add(FString::Printf(TEXT("%s 0x%08x"), *Subobject->GetName(), static_cast<uint32>(Subobject->GetFlags())));
+		Subobject->SetFlags(RequiredFlags);
+	}
+
+	if (Fixed.Num() > 0)
+	{
+		UPackage* Package = Blueprint->GetPackage();
+		Package->MarkPackageDirty();
+		UEditorLoadingAndSavingUtils::SavePackages({ Package }, false);
+	}
+
+	return Fixed;
 }

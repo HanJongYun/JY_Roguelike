@@ -61,4 +61,13 @@ public:
 	 */
 	UFUNCTION(meta = (AICallable), Category = "JY|Level")
 	static FString RunPIEConsoleCommand(int32 PIEInstance, const FString& Command);
+
+	/**
+	 * BP 기본값 안 하위 객체(물체 Action 등)에 원본 표시(RF_Public·RF_ArchetypeObject)가 빠져 있으면 붙이고 BP를 저장한다.
+	 * 빠져 있으면 그 BP를 맵에 새로 놓았을 때 맵 저장이 "Illegal reference to private object"로 실패한다.
+	 * @param BlueprintPath BP 경로 (예: /Game/Han/Breakable/BP_JY_Breakable_ExplosiveBarrel)
+	 * @return 하위 객체마다 "이름 고침전플래그(16진)" — 고친 것만, 없으면 빈 배열. BP를 못 찾으면 "NotFound" 하나
+	 */
+	UFUNCTION(meta = (AICallable), Category = "JY|Level")
+	static TArray<FString> FixBlueprintSubobjectFlags(const FString& BlueprintPath);
 };

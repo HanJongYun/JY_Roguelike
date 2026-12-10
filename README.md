@@ -364,4 +364,4 @@ $\color{#A371F7}{\textbf{\textsf{측정}}}$ (기본 공격 1타 범위 판정 1�
 
 <br>
 
-<sub>리소스 출처: [Fab](https://www.fab.com) · [game-icons.net](https://game-icons.net) (Lorc, CC BY 3.0)</sub>
+<sub>리소스 출처: [Fab](https://www.fab.com) · [game-icons.net](https://game-icons.net) (Lorc, CC BY 3.0) · [Mayu's Orb VFX Collection](https://www.fab.com/listings/d13b3d78-9768-4952-b8e5-4cb476fa5b9f) (dm-mayu, CC BY)</sub>

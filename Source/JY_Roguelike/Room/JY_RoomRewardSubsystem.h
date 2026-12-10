@@ -23,6 +23,15 @@ public:
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
+public:
+	/* 방의 출구 문을 문양 받을 문 목록에 넣고 뺀다 */
+	void RegisterExitDoor(AJY_Object* ExitDoor);
+
+	void UnregisterExitDoor(AJY_Object* ExitDoor);
+
+	/* 플레이어가 지나간 문의 계열 — 다음 보상 구슬 계열로 쓴다 */
+	void SetNextRewardElement(const FGameplayTag& ElementTag);
+
 private:
 	/* 방 단계가 바뀜 — 보상 단계면 보상 물체를 놓고, 다른 단계면 남은 보상 물체를 치운다 */
 	void HandleRoomPhaseChanged(const ULevel* RoomLevel, EJY_RoomPhase NewPhase);
@@ -41,11 +50,23 @@ private:
 
 	void FinishRoomReward();
 
+	/* 등록된 문마다 서로 다른 계열 문양을 켠다 */
+	void AssignDoorElements(const AJY_PlayerController& PlayerController);
+
+	/* 낼 카드가 있는 계열 목록 */
+	TArray<FGameplayTag> FindOfferableElementTags(const AJY_PlayerController& PlayerController) const;
+
 	void DestroyRewardObject();
 
 private:
 	/* 지금 방에 놓인 보상 물체 — 받았거나 방을 떠나면 없다 */
 	TWeakObjectPtr<AJY_Object> RewardObject;
+
+	/* 지금 켜진 방들의 출구 문 */
+	TArray<TWeakObjectPtr<AJY_Object>> ExitDoors;
+
+	/* 지나간 문의 계열 — 다음 보상에서 쓰고 비운다 */
+	FGameplayTag NextRewardElementTag;
 
 	FTimerHandle FinishRewardTimerHandle;
 };

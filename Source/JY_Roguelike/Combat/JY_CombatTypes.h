@@ -106,6 +106,12 @@ struct FJY_HitPayload
 	/* 맞은 대상에 거는 상태이상 (Status.Effect.Burning 등, 비우면 없음) — 수치는 DA_JY_StatusEffectData */
 	FGameplayTag StatusTag;
 
+	/* 게이지형 상태이상(빙결)이 차는 양 배율 — 상태이상 표의 한 번에 차는 양 × 이 값 */
+	float StatusGaugeScale = 1.0f;
+
+	/* 게이지형 상태이상을 이 타격으로 채울 수 있는 최대치 (0~1) — 1 미만이면 이 타격만으로는 가득 차지 않는다 (서리 장판 = 감속만) */
+	float StatusGaugeLimit = 1.0f;
+
 	/* 피격 연출 큐 (비우면 연출 없음) */
 	FGameplayTag HitCueTag;
 

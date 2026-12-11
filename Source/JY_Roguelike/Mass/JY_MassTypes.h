@@ -346,8 +346,11 @@ struct FJY_PendingMassHit
 	/* 걸 상태이상의 비트 */
 	uint8 StatusFlags = 0;
 
-	/* 걸 상태이상의 수치 (번호 = 상태이상 번호) — 여러 번 맞으면 마지막 것 */
+	/* 걸 상태이상의 수치 (번호 = 상태이상 번호) — 여러 번 맞으면 큰 것 */
 	float StatusMagnitudes[JY_Mass::MaxStatusCount] = {};
+
+	/* 게이지형 상태이상을 채울 수 있는 최대치 (번호 = 상태이상 번호) — 여러 번 맞으면 큰 것 */
+	float StatusGaugeLimits[JY_Mass::MaxStatusCount] = {};
 
 	/* 날리는 힘 (XY = 미는 방향 × 힘, Z = 띄우는 힘) — 여러 번 맞으면 마지막 것 */
 	FVector KnockbackForce = FVector::ZeroVector;

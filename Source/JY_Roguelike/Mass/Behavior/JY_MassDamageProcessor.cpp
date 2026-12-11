@@ -27,11 +27,27 @@ namespace JY_MassDamage
 
 namespace JY_MassDamage
 {
+	/* 걸린 멈춤 상태(얼음) 중 가장 늦게 풀리는 시각 — 멈춰 있지 않으면 0 */
+	double FindStoppedEndSeconds(const UJY_StatusEffectData& StatusEffectData, const FJY_EnemyStatusFragment& Status)
+	{
+		double StoppedEndSeconds = 0.0;
+		const int32 StatusCount = FMath::Min(StatusEffectData.StatusEffects.Num(), JY_Mass::MaxStatusCount);
+		for (int32 StatusIndex = 0; StatusIndex < StatusCount; ++StatusIndex)
+		{
+			const uint8 StatusBit = static_cast<uint8>(1 << StatusIndex);
+			if ((Status.ActiveFlags & StatusBit) == 0 || StatusEffectData.StatusEffects[StatusIndex].MassTimeScale > 0.0f)
+				continue;
+
+			StoppedEndSeconds = FMath::Max(StoppedEndSeconds, Status.Slots[StatusIndex].EndSeconds);
+		}
+		return StoppedEndSeconds;
+	}
+
 	/*
-	 * 게이지 = 상태 칸 수치(Magnitude). 맞으면 차고 안 맞는 동안 줄어 0이 되면 풀린다 — 틱 피해는 없다.
+	 * 게이지 = 상태 칸 수치(Magnitude). 맞으면 GaugeAmount만큼(GaugeLimit까지만) 차고 안 맞는 동안 줄어 0이 되면 풀린다 — 틱 피해는 없다.
 	 * 가득 차면 게이지를 끄고 MassFullGaugeStatusTag 상태(얼음)를 그 상태의 기간만큼 건다
 	 */
-	void UpdateGauge(const UJY_StatusEffectData& StatusEffectData, int32 StatusIndex, bool bApplied, double NowSeconds, float DeltaSeconds, FJY_EnemyStatusFragment& Status)
+	void UpdateGauge(const UJY_StatusEffectData& StatusEffectData, int32 StatusIndex, bool bApplied, float GaugeAmount, float GaugeLimit, double NowSeconds, float DeltaSeconds, FJY_EnemyStatusFragment& Status)
 	{
 		const FJY_StatusEffectEntry& StatusEffectEntry = StatusEffectData.StatusEffects[StatusIndex];
 		const uint8 StatusBit = static_cast<uint8>(1 << StatusIndex);
@@ -39,13 +55,19 @@ namespace JY_MassDamage
 
 		if (bApplied == true)
 		{
+			/* 얼어 있는 동안 맞은 서리는 버린다 — 쌓이면 풀리자마자 다시 얼어 기본 공격만으로 계속 묶어 둘 수 있다 */
+			if (StatusEffectData.IsMassEnemyStopped(Status.ActiveFlags) == true)
+				return;
+
 			if ((Status.ActiveFlags & StatusBit) == 0)
 			{
 				Slot.Magnitude = 0.0f;
 				Status.ActiveFlags |= StatusBit;
 			}
 
-			Slot.Magnitude = FMath::Min(Slot.Magnitude + StatusEffectEntry.MassGaugePerHit, 1.0f);
+			/* 상한이 낮은 타격(서리 장판)은 이미 그보다 찬 게이지를 깎지 않는다 */
+			const float FilledGauge = FMath::Min(Slot.Magnitude + GaugeAmount, FMath::Min(GaugeLimit, 1.0f));
+			Slot.Magnitude = FMath::Max(Slot.Magnitude, FilledGauge);
 			if (Slot.Magnitude < 1.0f)
 				return;
 
@@ -173,7 +195,10 @@ void UJY_MassDamageProcessor::Execute(FMassEntityManager& EntityManager, FMassEx
 
 				if (StatusEffectEntry.MassGaugePerHit > 0.0f)
 				{
-					JY_MassDamage::UpdateGauge(*StatusEffectData, StatusIndex, (AppliedStatusFlags & StatusBit) != 0, NowSeconds, DeltaSeconds, Status);
+					const bool bGaugeApplied = (AppliedStatusFlags & StatusBit) != 0;
+					const float GaugeAmount = bGaugeApplied == true ? PendingHit->StatusMagnitudes[StatusIndex] : 0.0f;
+					const float GaugeLimit = bGaugeApplied == true ? PendingHit->StatusGaugeLimits[StatusIndex] : 0.0f;
+					JY_MassDamage::UpdateGauge(*StatusEffectData, StatusIndex, bGaugeApplied, GaugeAmount, GaugeLimit, NowSeconds, DeltaSeconds, Status);
 					continue;
 				}
 
@@ -241,6 +266,14 @@ void UJY_MassDamageProcessor::Execute(FMassEntityManager& EntityManager, FMassEx
 			{
 				Behavior.HitEndSeconds = NowSeconds + Behavior.HitSeconds;
 				WokenEntities.Add(Entity);
+			}
+
+			/* 얼면 풀릴 때까지 움찔 상태로 묶는다 — 하던 공격이 끊기고(토큰 반납) 얼어 있는 동안 공격·추적을 시작하지 않는다 */
+			const double StoppedEndSeconds = JY_MassDamage::FindStoppedEndSeconds(*StatusEffectData, Status);
+			if (StoppedEndSeconds > Behavior.HitEndSeconds)
+			{
+				Behavior.HitEndSeconds = StoppedEndSeconds;
+				WokenEntities.AddUnique(Entity);
 			}
 		}
 

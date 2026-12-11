@@ -126,7 +126,7 @@ void UJY_GameplayAbility_DashStrike::HitNextLockedTarget()
 
 	const FJY_SkillEntry& SkillEntry = GetCurrentSkillEntry();
 	const TConstArrayView<FJY_CombatTarget> SingleTarget(&Target, 1);
-	ApplyHitToTargets(SingleTarget, StartLocation, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.HitCueTag, nullptr);
+	ApplyHitToTargets(SingleTarget, StartLocation, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.StatusGaugeScale, SkillEntry.HitCueTag, nullptr);
 
 	if (CurrentActorInfo->IsLocallyControlled() == false || SlashCueTag.IsValid() == false)
 		return;

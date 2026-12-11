@@ -123,6 +123,7 @@ void UJY_AreaDamageAction::ApplyDamage()
 	HitPayload.HitCueTag = HitCueTag;
 	HitPayload.Instigator = InstigatorActor;
 	HitPayload.StatusTag = AppliedStatusTag;
+	HitPayload.StatusGaugeLimit = StatusGaugeLimit;
 	HitPayload.KnockbackHeight = KnockbackHeight;
 
 	for (const FJY_CombatTarget& Target : Targets)

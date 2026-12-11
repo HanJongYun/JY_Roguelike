@@ -180,7 +180,10 @@ void UJY_GameplayAbility_MeleeCombo::OnHitEvent(FGameplayEventData Payload)
 	const FVector ObjectPushDirection = JY_MontageBoneMotion::GetMontageBoneMoveDirection(AnimInstance, MeshComponent, SwingBoneName, SwingSampleSeconds);
 	/* 연속 공격은 Mass 적을 띄우지 않고 바닥에서만 민다 */
 	const float NoKnockbackLiftForce = 0.0f;
-	ApplyHitInShape(Step.HitShape, HitOrigin, Step.ActionMultiplier, ActiveCombo->ActionTag, Step.KnockbackSpeed, Step.KnockbackForce, NoKnockbackLiftForce, ActiveCombo->HitCueTag, Step.HitCameraShake, ObjectPushDirection);
+
+	/* 기본 공격은 게이지형 상태이상(빙결)을 상태이상 표 값 그대로 채운다 — 스킬은 스킬 표의 배율 */
+	const float BaseStatusGaugeScale = 1.0f;
+	ApplyHitInShape(Step.HitShape, HitOrigin, Step.ActionMultiplier, ActiveCombo->ActionTag, Step.KnockbackSpeed, Step.KnockbackForce, NoKnockbackLiftForce, BaseStatusGaugeScale, ActiveCombo->HitCueTag, Step.HitCameraShake, ObjectPushDirection);
 }
 
 // [OwnClient]

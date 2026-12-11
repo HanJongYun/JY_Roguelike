@@ -71,6 +71,10 @@ private:
 	UPROPERTY(EditAnywhere, Category = "JY|AreaDamage|Status")
 	bool bUseSourceStatus = false;
 
+	/* 게이지형 상태이상(빙결)을 이 영역이 채울 수 있는 최대치 — 1 미만이면 영역 안에서 느려지기만 하고 얼지 않는다 */
+	UPROPERTY(EditAnywhere, Category = "JY|AreaDamage|Status", Meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float StatusGaugeLimit = 1.0f;
+
 	/* 중심 바깥으로 밀어내는 속도 (cm/s) — 0이면 안 밂 */
 	UPROPERTY(EditAnywhere, Category = "JY|AreaDamage|Knockback", Meta = (ClampMin = "0.0"))
 	float KnockbackSpeed = 0.0f;

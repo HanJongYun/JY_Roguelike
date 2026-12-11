@@ -49,6 +49,10 @@ struct FJY_SkillEntry
 	UPROPERTY(EditDefaultsOnly, Category = "Hit", Meta = (ClampMin = "0"))
 	float KnockbackLiftForce = 0.0f;
 
+	/* 게이지형 상태이상(빙결)이 한 번 맞을 때 차는 양 배율 — 상태이상 표 값 × 이 값 (기본 공격 = 1) */
+	UPROPERTY(EditDefaultsOnly, Category = "Hit", Meta = (ClampMin = "0"))
+	float StatusGaugeScale = 1.0f;
+
 	/* 맞은 쪽 피격 연출 큐 (GameplayCue.Hit.*) */
 	UPROPERTY(EditDefaultsOnly, Category = "Hit", Meta = (Categories = "GameplayCue"))
 	FGameplayTag HitCueTag;

@@ -233,7 +233,7 @@ void UJY_CombatQuerySubsystem::AddMassEnemyHit(const FJY_CombatTarget& Target, c
 	StatusEffectData->AppendStatusTags(TargetStatusFlags, OUT TargetStatusTags);
 	const FJY_DamageResult DamageResult = ComputeDamage(Payload, TargetStatusTags);
 
-	/* Mass 적은 GE 대신 상태이상 번호로 건다 — 틱 피해는 여기서 계산해 넘기고, 기간·간격은 DA_JY_StatusEffectData의 Mass 칸 */
+	/* Mass 적은 GE 대신 상태이상 번호로 건다 — 틱 피해·게이지 차는 양은 여기서 계산해 넘기고, 기간·간격은 DA_JY_StatusEffectData의 Mass 칸 */
 	int32 StatusIndex = INDEX_NONE;
 	float StatusMagnitude = 0.0f;
 	if (Payload.StatusTag.IsValid() == true)
@@ -243,10 +243,17 @@ void UJY_CombatQuerySubsystem::AddMassEnemyHit(const FJY_CombatTarget& Target, c
 	if (StatusIndex != INDEX_NONE)
 	{
 		const FJY_StatusEffectEntry& StatusEffectEntry = StatusEffectData->StatusEffects[StatusIndex];
-		StatusMagnitude = ComputeStatusTickDamage(Payload, StatusEffectEntry.MassTickDamage);
+		if (StatusEffectEntry.MassGaugePerHit > 0.0f)
+		{
+			StatusMagnitude = StatusEffectEntry.MassGaugePerHit * Payload.StatusGaugeScale;
+		}
+		else
+		{
+			StatusMagnitude = ComputeStatusTickDamage(Payload, StatusEffectEntry.MassTickDamage);
+		}
 	}
 
-	MassEnemySubsystem->AddPendingHit(Target.Entity, DamageResult.Damage, StatusIndex, StatusMagnitude, Payload.KnockbackForce);
+	MassEnemySubsystem->AddPendingHit(Target.Entity, DamageResult.Damage, StatusIndex, StatusMagnitude, Payload.StatusGaugeLimit, Payload.KnockbackForce);
 }
 
 // [Server]

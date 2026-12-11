@@ -276,6 +276,6 @@ void UJY_GameplayAbility_Skill::OnSkillHit()
 	++HitEventIndex;
 
 	const FJY_SkillEntry& SkillEntry = GetCurrentSkillEntry();
-	ApplyHitInShape(EventShape, HitOrigin, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.HitCueTag, SkillEntry.HitCameraShake);
+	ApplyHitInShape(EventShape, HitOrigin, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.StatusGaugeScale, SkillEntry.HitCueTag, SkillEntry.HitCameraShake);
 	SpawnHitActors(SkillEntry.HitSpawnActors, SkillEntry.SkillTag, HitOrigin.GetLocation());
 }

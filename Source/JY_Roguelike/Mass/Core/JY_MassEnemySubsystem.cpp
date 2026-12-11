@@ -663,14 +663,16 @@ uint8 UJY_MassEnemySubsystem::GetEnemyStatusFlags(FMassEntityHandle Entity) cons
 }
 
 // [Server]
-void UJY_MassEnemySubsystem::AddPendingHit(FMassEntityHandle Entity, float Damage, int32 StatusIndex, float StatusMagnitude, const FVector& KnockbackForce)
+void UJY_MassEnemySubsystem::AddPendingHit(FMassEntityHandle Entity, float Damage, int32 StatusIndex, float StatusMagnitude, float StatusGaugeLimit, const FVector& KnockbackForce)
 {
 	FJY_PendingMassHit& PendingHit = PendingHitsBuffer.FindOrAdd(Entity);
 	PendingHit.Damage += Damage;
 	if (StatusIndex != INDEX_NONE)
 	{
+		/* 같은 프레임 타격은 센 쪽을 남긴다 — 내려찍기 본타 직후 같은 프레임에 깔린 장판의 첫 타격이 본타 게이지를 덮지 않게 */
 		PendingHit.StatusFlags |= static_cast<uint8>(1 << StatusIndex);
-		PendingHit.StatusMagnitudes[StatusIndex] = StatusMagnitude;
+		PendingHit.StatusMagnitudes[StatusIndex] = FMath::Max(PendingHit.StatusMagnitudes[StatusIndex], StatusMagnitude);
+		PendingHit.StatusGaugeLimits[StatusIndex] = FMath::Max(PendingHit.StatusGaugeLimits[StatusIndex], StatusGaugeLimit);
 	}
 
 	/* 같은 프레임에 힘 없는 타격이 뒤에 와도 앞 타격의 힘을 지우지 않는다 */
@@ -714,7 +716,7 @@ void UJY_MassEnemySubsystem::DamageAllEnemies(float Damage)
 {
 	for (const TPair<int32, FMassEntityHandle>& Pair : EntityByReplicationID)
 	{
-		AddPendingHit(Pair.Value, Damage, INDEX_NONE, 0.0f, FVector::ZeroVector);
+		AddPendingHit(Pair.Value, Damage, INDEX_NONE, 0.0f, 0.0f, FVector::ZeroVector);
 	}
 }
 

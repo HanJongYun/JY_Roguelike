@@ -61,6 +61,12 @@ float UJY_StatusEffectData::ComputeMassTimeScale(uint8 StatusFlags) const
 	return TimeScale;
 }
 
+bool UJY_StatusEffectData::IsMassEnemyStopped(uint8 StatusFlags) const
+{
+	const float TimeScale = ComputeMassTimeScale(StatusFlags);
+	return TimeScale <= 0.0f;
+}
+
 /* 게이지 = 상태 칸 수치(Magnitude). 게이지에 비례해 느려진다 — 가득 차면 MassFullGaugeStatusTag 상태(얼음)로 넘어간다 */
 float UJY_StatusEffectData::ComputeMassSpeedScale(const FJY_EnemyStatusFragment& Status) const
 {

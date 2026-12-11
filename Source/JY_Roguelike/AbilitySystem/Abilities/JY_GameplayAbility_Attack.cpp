@@ -99,7 +99,7 @@ FTransform UJY_GameplayAbility_Attack::GetAvatarHitOrigin() const
 }
 
 // [Server] [OwnClient]
-void UJY_GameplayAbility_Attack::ApplyHitInShape(const FJY_HitShape& Shape, const FTransform& Origin, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection) const
+void UJY_GameplayAbility_Attack::ApplyHitInShape(const FJY_HitShape& Shape, const FTransform& Origin, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, float StatusGaugeScale, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection) const
 {
 	AActor* AvatarActor = GetAvatarActorFromActorInfo();
 	const UWorld* World = GetWorld();
@@ -108,12 +108,12 @@ void UJY_GameplayAbility_Attack::ApplyHitInShape(const FJY_HitShape& Shape, cons
 	CombatQuery->FindTargets(Shape, Origin, AvatarActor, OUT Targets);
 
 	const FVector OriginLocation = Origin.GetLocation();
-	ApplyHitToTargets(Targets, OriginLocation, ActionMultiplier, ActionTag, KnockbackSpeed, KnockbackForce, KnockbackLiftForce, HitCueTag, HitCameraShake, ObjectPushDirection);
+	ApplyHitToTargets(Targets, OriginLocation, ActionMultiplier, ActionTag, KnockbackSpeed, KnockbackForce, KnockbackLiftForce, StatusGaugeScale, HitCueTag, HitCameraShake, ObjectPushDirection);
 }
 
 // [Server] [OwnClient]
 /* 서버 확인을 기다리면 왕복 지연만큼 늦어 조종 클라는 같은 판정을 미리 돌려 화면만 흔든다. 밀기 방향 = 판정 원점 → 대상 */
-void UJY_GameplayAbility_Attack::ApplyHitToTargets(TConstArrayView<FJY_CombatTarget> Targets, const FVector& OriginLocation, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection) const
+void UJY_GameplayAbility_Attack::ApplyHitToTargets(TConstArrayView<FJY_CombatTarget> Targets, const FVector& OriginLocation, int32 ActionMultiplier, const FGameplayTag& ActionTag, float KnockbackSpeed, float KnockbackForce, float KnockbackLiftForce, float StatusGaugeScale, FGameplayTag HitCueTag, TSubclassOf<UCameraShakeBase> HitCameraShake, const FVector& ObjectPushDirection) const
 {
 	if (Targets.Num() == 0)
 		return;
@@ -156,6 +156,7 @@ void UJY_GameplayAbility_Attack::ApplyHitToTargets(TConstArrayView<FJY_CombatTar
 			HitPayload.ActionTag = ActionTag;
 			HitPayload.ElementTag = ElementTag;
 			HitPayload.StatusTag = StatusTag;
+			HitPayload.StatusGaugeScale = StatusGaugeScale;
 			HitPayload.KnockbackImpulse = FVector2f(KnockbackDirection.X, KnockbackDirection.Y) * KnockbackSpeed;
 			HitPayload.KnockbackForce = KnockbackDirection * KnockbackForce + FVector::UpVector * KnockbackLiftForce;
 			HitPayload.HitCueTag = HitCueTag;

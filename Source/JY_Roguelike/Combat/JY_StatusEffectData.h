@@ -117,6 +117,9 @@ public:
 	/* Mass 적 시간 배율 — 걸린 상태의 MassTimeScale을 곱한다 (얼음 = 0). 클라는 복제받은 비트로 모션 속도를 정한다 */
 	float ComputeMassTimeScale(uint8 StatusFlags) const;
 
+	/* Mass 적이 멈춰 있나 — 시간 배율 0인 상태(얼음)가 걸렸으면 참 */
+	bool IsMassEnemyStopped(uint8 StatusFlags) const;
+
 	/* [Server] Mass 적 이동 속도 배율 — 시간 배율 × 게이지형 상태(빙결)의 느려짐 */
 	float ComputeMassSpeedScale(const FJY_EnemyStatusFragment& Status) const;
 

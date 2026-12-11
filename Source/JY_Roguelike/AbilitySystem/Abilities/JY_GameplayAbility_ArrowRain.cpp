@@ -155,7 +155,7 @@ void UJY_GameplayAbility_ArrowRain::ApplyRainHit()
 	const FRotator YawRotation(0.0f, AvatarRotation.Yaw, 0.0f);
 	const FVector HitCenter = TargetLocation + FVector(0.0f, 0.0f, HitHeight);
 	const FTransform HitOrigin(YawRotation, HitCenter);
-	ApplyHitInShape(HitShape, HitOrigin, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.HitCueTag, SkillEntry.HitCameraShake);
+	ApplyHitInShape(HitShape, HitOrigin, SkillEntry.ActionMultiplier, SkillEntry.SkillTag, SkillEntry.KnockbackSpeed, SkillEntry.KnockbackForce, SkillEntry.KnockbackLiftForce, SkillEntry.StatusGaugeScale, SkillEntry.HitCueTag, SkillEntry.HitCameraShake);
 
 	--RemainingHits;
 	if (RemainingHits > 0)

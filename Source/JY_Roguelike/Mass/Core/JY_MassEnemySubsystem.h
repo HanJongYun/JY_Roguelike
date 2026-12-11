@@ -138,8 +138,8 @@ public:
 	/* [Server] 적 1마리에 지금 걸린 상태이상의 비트 (번호 = 상태이상 번호) */
 	uint8 GetEnemyStatusFlags(FMassEntityHandle Entity) const;
 
-	/* 적 1마리가 받을 최종 피해·걸 상태이상(번호, 없으면 INDEX_NONE)과 그 수치·날리는 힘을 쌓는다 — 다음 Mass 처리 때 피해 Processor가 반영 */
-	void AddPendingHit(FMassEntityHandle Entity, float Damage, int32 StatusIndex, float StatusMagnitude, const FVector& KnockbackForce);
+	/* 적 1마리가 받을 최종 피해·걸 상태이상(번호, 없으면 INDEX_NONE)과 그 수치·게이지 상한·날리는 힘을 쌓는다 — 다음 Mass 처리 때 피해 Processor가 반영 */
+	void AddPendingHit(FMassEntityHandle Entity, float Damage, int32 StatusIndex, float StatusMagnitude, float StatusGaugeLimit, const FVector& KnockbackForce);
 
 	/* 쌓인 것을 통째로 넘기고 비운다 */
 	TMap<FMassEntityHandle, FJY_PendingMassHit> ConsumePendingHits();

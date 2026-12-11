@@ -3,6 +3,8 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
+#include "Object/JY_Object.h"
+#include "Room/JY_RoomRewardSubsystem.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_RoomExitComponent)
 
@@ -51,6 +53,14 @@ void UJY_RoomExitComponent::BeginPlay() //override
 
 	OnComponentBeginOverlap.AddDynamic(this, &ThisClass::HandlePassBeginOverlap);
 
+	/* 문양은 보상이 끝날 때 보상 쪽이 나눠 준다 — 방이 켜질 때 문을 알려 둔다 */
+	AJY_Object* ExitDoor = Cast<AJY_Object>(GetOwner());
+	UJY_RoomRewardSubsystem* RoomReward = GetWorld()->GetSubsystem<UJY_RoomRewardSubsystem>();
+	if (ExitDoor != nullptr && RoomReward != nullptr)
+	{
+		RoomReward->RegisterExitDoor(ExitDoor);
+	}
+
 	UJY_RoomFlowSubsystem* RoomFlow = GetWorld()->GetSubsystem<UJY_RoomFlowSubsystem>();
 	if (RoomFlow == nullptr)
 		return;
@@ -66,6 +76,13 @@ void UJY_RoomExitComponent::EndPlay(const EEndPlayReason::Type EndPlayReason) //
 	if (RoomFlow != nullptr)
 	{
 		RoomFlow->OnRoomPhaseChanged.Remove(RoomPhaseChangedHandle);
+	}
+
+	AJY_Object* ExitDoor = Cast<AJY_Object>(GetOwner());
+	UJY_RoomRewardSubsystem* RoomReward = GetWorld()->GetSubsystem<UJY_RoomRewardSubsystem>();
+	if (GetOwner()->HasAuthority() == true && ExitDoor != nullptr && RoomReward != nullptr)
+	{
+		RoomReward->UnregisterExitDoor(ExitDoor);
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -102,8 +119,17 @@ void UJY_RoomExitComponent::HandlePassBeginOverlap(UPrimitiveComponent* Overlapp
 	if (Pawn == nullptr || Pawn->IsPlayerControlled() == false)
 		return;
 
+	/* 문에 몇 프레임 겹쳐 불려도 받아들여진 첫 번째만 계열을 넘긴다 */
 	UJY_RoomFlowSubsystem* RoomFlow = GetWorld()->GetSubsystem<UJY_RoomFlowSubsystem>();
-	RoomFlow->RequestNextRoom();
+	if (RoomFlow->RequestNextRoom() == false)
+		return;
+
+	const AJY_Object* ExitDoor = Cast<AJY_Object>(GetOwner());
+	UJY_RoomRewardSubsystem* RoomReward = GetWorld()->GetSubsystem<UJY_RoomRewardSubsystem>();
+	if (ExitDoor != nullptr && RoomReward != nullptr)
+	{
+		RoomReward->SetNextRewardElement(ExitDoor->GetElementTag());
+	}
 }
 
 /* 클라도 벽을 켜고 꺼야 이동 예측이 서버와 맞는다 */

@@ -225,28 +225,29 @@ bool UJY_RoomFlowSubsystem::IsRoomOpen(const ULevel* RoomLevel) const
 }
 
 // [Server]
-void UJY_RoomFlowSubsystem::RequestNextRoom()
+bool UJY_RoomFlowSubsystem::RequestNextRoom()
 {
 	/* 지역 맵이 아니거나(로비 등) 첫 방에 들어가기 전 */
 	if (CurrentRoom.IsNull() == true)
-		return;
+		return false;
 
 	/* 문이 열리기 전엔 못 넘어간다 — 규칙은 문이 아닌 여기서 정한다 */
 	if (CurrentRoomPhase != EJY_RoomPhase::Open)
-		return;
+		return false;
 
 	/* 다음 방을 켜는 중 — 문 판정에 몇 프레임 계속 겹쳐 있음 */
 	if (PendingRoom.IsNull() == false)
-		return;
+		return false;
 
 	const int32 NextSlotIndex = CurrentSlotIndex + 1;
 	if (NextSlotIndex >= PlannedRooms.Num())
 	{
 		ReturnToHub();
-		return;
+		return true;
 	}
 
 	LoadRoom(NextSlotIndex);
+	return true;
 }
 
 // [Server]

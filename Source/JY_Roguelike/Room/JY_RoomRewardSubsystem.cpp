@@ -9,6 +9,7 @@
 #include "GameFramework/Pawn.h"
 #include "NavigationSystem.h"
 #include "TimerManager.h"
+#include "Algo/RandomShuffle.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(JY_RoomRewardSubsystem)
 
@@ -82,7 +83,11 @@ bool UJY_RoomRewardSubsystem::SpawnBlessingReward()
 	if (PlayerController == nullptr)
 		return false;
 
-	const FGameplayTag ElementTag = PickRewardElementTag(*PlayerController);
+	/* 지나온 문의 계열을 먼저 — 그새 카드가 다 떨어졌으면 무작위 */
+	const UJY_BlessingChoiceSubsystem* BlessingChoice = World->GetSubsystem<UJY_BlessingChoiceSubsystem>();
+	const bool bUseDoorElement = NextRewardElementTag.IsValid() == true && BlessingChoice->HasBlessingToOffer(PlayerController, NextRewardElementTag) == true;
+	const FGameplayTag ElementTag = bUseDoorElement == true ? NextRewardElementTag : PickRewardElementTag(*PlayerController);
+	NextRewardElementTag = FGameplayTag();
 	if (ElementTag.IsValid() == false)
 		return false;
 
@@ -101,9 +106,20 @@ bool UJY_RoomRewardSubsystem::SpawnBlessingReward()
 	return true;
 }
 
-/* 계열 목록은 축복 표에 있는 것 그대로 — 계열이 늘면 표에 줄만 더한다 */
 // [Server]
 FGameplayTag UJY_RoomRewardSubsystem::PickRewardElementTag(const AJY_PlayerController& PlayerController) const
+{
+	const TArray<FGameplayTag> ElementTags = FindOfferableElementTags(PlayerController);
+	if (ElementTags.IsEmpty() == true)
+		return FGameplayTag();
+
+	const int32 PickIndex = FMath::RandRange(0, ElementTags.Num() - 1);
+	return ElementTags[PickIndex];
+}
+
+/* 계열 목록은 축복 표에 있는 것 그대로 — 계열이 늘면 표에 줄만 더한다 */
+// [Server]
+TArray<FGameplayTag> UJY_RoomRewardSubsystem::FindOfferableElementTags(const AJY_PlayerController& PlayerController) const
 {
 	const UJY_BlessingData* BlessingData = UJY_AssetManager::Get().GetBlessingData();
 	const UJY_BlessingChoiceSubsystem* BlessingChoice = GetWorld()->GetSubsystem<UJY_BlessingChoiceSubsystem>();
@@ -120,12 +136,7 @@ FGameplayTag UJY_RoomRewardSubsystem::PickRewardElementTag(const AJY_PlayerContr
 			ElementTags.Add(BlessingEntry.ElementTag);
 		}
 	}
-
-	if (ElementTags.IsEmpty() == true)
-		return FGameplayTag();
-
-	const int32 PickIndex = FMath::RandRange(0, ElementTags.Num() - 1);
-	return ElementTags[PickIndex];
+	return ElementTags;
 }
 
 /*
@@ -167,11 +178,56 @@ FVector UJY_RoomRewardSubsystem::FindRewardLocation(const AJY_PlayerController& 
 	return FrontNavLocation.Location;
 }
 
+/* 문이 열리기 전에 문양부터 — 열린 문에 문양이 늦게 뜨지 않게 */
 // [Server]
 void UJY_RoomRewardSubsystem::FinishRoomReward()
 {
-	UJY_RoomFlowSubsystem* RoomFlow = GetWorld()->GetSubsystem<UJY_RoomFlowSubsystem>();
+	UWorld* World = GetWorld();
+	const AJY_PlayerController* PlayerController = Cast<AJY_PlayerController>(World->GetFirstPlayerController());
+	if (PlayerController != nullptr)
+	{
+		AssignDoorElements(*PlayerController);
+	}
+
+	UJY_RoomFlowSubsystem* RoomFlow = World->GetSubsystem<UJY_RoomFlowSubsystem>();
 	RoomFlow->FinishRoomReward();
+}
+
+/* 문양은 물체의 Active 동작(UJY_ElementLookAction)이 계열을 보고 켠다 */
+// [Server]
+void UJY_RoomRewardSubsystem::AssignDoorElements(const AJY_PlayerController& PlayerController)
+{
+	TArray<FGameplayTag> ElementTags = FindOfferableElementTags(PlayerController);
+	Algo::RandomShuffle(ElementTags);
+
+	for (int32 DoorIndex = 0; DoorIndex < ExitDoors.Num() && DoorIndex < ElementTags.Num(); ++DoorIndex)
+	{
+		AJY_Object* ExitDoor = ExitDoors[DoorIndex].Get();
+		if (ExitDoor == nullptr)
+			continue;
+
+		/* 계열이 발동과 같은 깨우기에 실려 가서, 클라 모습 Action이 계열을 안다 */
+		ExitDoor->SetElementTag(ElementTags[DoorIndex]);
+		ExitDoor->RequestActivate(nullptr);
+	}
+}
+
+// [Server]
+void UJY_RoomRewardSubsystem::RegisterExitDoor(AJY_Object* ExitDoor)
+{
+	ExitDoors.AddUnique(ExitDoor);
+}
+
+// [Server]
+void UJY_RoomRewardSubsystem::UnregisterExitDoor(AJY_Object* ExitDoor)
+{
+	ExitDoors.Remove(ExitDoor);
+}
+
+// [Server]
+void UJY_RoomRewardSubsystem::SetNextRewardElement(const FGameplayTag& ElementTag)
+{
+	NextRewardElementTag = ElementTag;
 }
 
 /* 서버가 지우면 클라 복제본도 지워진다 */

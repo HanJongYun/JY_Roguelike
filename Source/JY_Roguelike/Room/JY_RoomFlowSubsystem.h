@@ -61,8 +61,8 @@ public:
 	/* 시작 지점 바로 아래 바닥에 캐릭터가 딱 서는 위치 (바닥이 없으면 그대로) */
 	FVector FindStandLocation(const ACharacter* Character, const FVector& StartLocation) const;
 
-	/* 출구 문을 지났다 — 문이 열린 뒤면 다음 칸 방을 켜고 옮김. 마지막 칸이면 로비로 */
-	void RequestNextRoom();
+	/* 출구 문을 지났다 — 문이 열린 뒤면 다음 칸 방을 켜고 옮김. 마지막 칸이면 로비로. 받아들였으면 true */
+	bool RequestNextRoom();
 
 	/* 지금 방을 깸 — 보상 단계로 */
 	void ClearCurrentRoom();

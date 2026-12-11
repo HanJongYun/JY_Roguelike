@@ -1,4 +1,6 @@
 #include "Room/JY_RoomRewardSubsystem.h"
+#include "Room/JY_RoomData.h"
+#include "Room/JY_RoomExitComponent.h"
 #include "Blessing/JY_BlessingChoiceSubsystem.h"
 #include "Blessing/JY_BlessingData.h"
 #include "Object/JY_Object.h"
@@ -193,9 +195,27 @@ void UJY_RoomRewardSubsystem::FinishRoomReward()
 	RoomFlow->FinishRoomReward();
 }
 
-/* 문양은 물체의 Active 동작(UJY_ElementLookAction)이 계열을 보고 켠다 */
+/* 다음 칸이 전투 방이면 문마다 다른 계열 구슬, 아니면(상점 등) 문 하나만 열고 그 방 종류 구슬 */
 // [Server]
 void UJY_RoomRewardSubsystem::AssignDoorElements(const AJY_PlayerController& PlayerController)
+{
+	const UJY_RoomFlowSubsystem* RoomFlow = GetWorld()->GetSubsystem<UJY_RoomFlowSubsystem>();
+	const UJY_RoomData* NextRoomData = RoomFlow->GetNextRoomData();
+	if (NextRoomData == nullptr)
+		return;
+
+	if (NextRoomData->IsCombatRoom() == true)
+	{
+		AssignDoorBlessingElements(PlayerController);
+		return;
+	}
+
+	AssignSingleOpenDoor(NextRoomData->GetRoomType());
+}
+
+/* 구슬은 물체의 Active 동작(UJY_ElementLookAction)이 계열을 보고 켠다 */
+// [Server]
+void UJY_RoomRewardSubsystem::AssignDoorBlessingElements(const AJY_PlayerController& PlayerController)
 {
 	TArray<FGameplayTag> ElementTags = FindOfferableElementTags(PlayerController);
 	Algo::RandomShuffle(ElementTags);
@@ -208,6 +228,29 @@ void UJY_RoomRewardSubsystem::AssignDoorElements(const AJY_PlayerController& Pla
 
 		/* 계열이 발동과 같은 깨우기에 실려 가서, 클라 모습 Action이 계열을 안다 */
 		ExitDoor->SetElementTag(ElementTags[DoorIndex]);
+		ExitDoor->RequestActivate(nullptr);
+	}
+}
+
+/* 무작위 문 하나만 연다 — 나머지는 잠가 방이 열려도 창살이 남는다. 구슬은 UJY_RoomTypeLookAction이 방 종류를 보고 켠다 */
+// [Server]
+void UJY_RoomRewardSubsystem::AssignSingleOpenDoor(const FGameplayTag& NextRoomType)
+{
+	const int32 OpenDoorIndex = FMath::RandRange(0, ExitDoors.Num() - 1);
+	for (int32 DoorIndex = 0; DoorIndex < ExitDoors.Num(); ++DoorIndex)
+	{
+		AJY_Object* ExitDoor = ExitDoors[DoorIndex].Get();
+		if (ExitDoor == nullptr)
+			continue;
+
+		UJY_RoomExitComponent* ExitComponent = ExitDoor->FindComponentByClass<UJY_RoomExitComponent>();
+		if (DoorIndex != OpenDoorIndex)
+		{
+			ExitComponent->SetLocked(true);
+			continue;
+		}
+
+		ExitComponent->SetNextRoomType(NextRoomType);
 		ExitDoor->RequestActivate(nullptr);
 	}
 }

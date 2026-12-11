@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/BoxComponent.h"
+#include "GameplayTagContainer.h"
 #include "Room/JY_RoomFlowSubsystem.h"
 #include "JY_RoomExitComponent.generated.h"
 
@@ -20,6 +21,16 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+public:
+	/* [Server] 이 문이 가는 방 종류 (Room.Type.*) — 문을 켜기 전에 부른다 */
+	void SetNextRoomType(const FGameplayTag& InNextRoomType);
+
+	/* [Server] [Client] 이 문이 가는 방 종류 (정하지 않았으면 빈 태그) */
+	const FGameplayTag& GetNextRoomType() const { return NextRoomType; }
+
+	/* [Server] 잠근 문은 방이 열려도 열리지 않는다 */
+	void SetLocked(bool bNewLocked);
 
 private:
 	/* [Server] 방 단계가 바뀜 — 내 방이면 열거나 잠금 */
@@ -45,6 +56,13 @@ private:
 	/* 복제 — 열림 상태 */
 	UPROPERTY(Transient, ReplicatedUsing = OnRep_Open)
 	bool bOpen = false;
+
+	/* 복제 — 가는 방 종류. OnRep 없음: 문 모습 Action이 같은 복제에 실려 온 값을 읽는다 */
+	UPROPERTY(Transient, Replicated)
+	FGameplayTag NextRoomType;
+
+	/* 서버만 — 잠금 */
+	bool bLocked = false;
 
 	FDelegateHandle RoomPhaseChangedHandle;
 };

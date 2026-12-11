@@ -157,6 +157,19 @@ const ULevel* UJY_RoomFlowSubsystem::GetCurrentRoomLevel() const
 }
 
 // [Server]
+const UJY_RoomData* UJY_RoomFlowSubsystem::GetNextRoomData() const
+{
+	if (CurrentRoom.IsNull() == true)
+		return nullptr;
+
+	const int32 NextSlotIndex = CurrentSlotIndex + 1;
+	if (NextSlotIndex >= PlannedRooms.Num())
+		return nullptr;
+
+	return PlannedRooms[NextSlotIndex];
+}
+
+// [Server]
 APlayerStart* UJY_RoomFlowSubsystem::GetCurrentRoomPlayerStart() const
 {
 	const ULevel* RoomLevel = GetCurrentRoomLevel();

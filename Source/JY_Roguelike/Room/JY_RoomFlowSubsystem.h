@@ -52,6 +52,9 @@ public:
 	/* 지금 방 레벨 (지역 맵이 아니거나 첫 방 전이면 nullptr) */
 	const ULevel* GetCurrentRoomLevel() const;
 
+	/* 다음 칸 방 데이터 (마지막 칸이거나 첫 방 전이면 nullptr) */
+	const UJY_RoomData* GetNextRoomData() const;
+
 	/* 지금 방의 PlayerStart (첫 방 전이면 nullptr) */
 	APlayerStart* GetCurrentRoomPlayerStart() const;
 

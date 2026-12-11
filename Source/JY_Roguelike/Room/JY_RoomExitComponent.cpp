@@ -30,6 +30,7 @@ void UJY_RoomExitComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
 	DOREPLIFETIME(UJY_RoomExitComponent, bOpen);
+	DOREPLIFETIME(UJY_RoomExitComponent, NextRoomType);
 }
 
 template <typename T>
@@ -94,7 +95,21 @@ void UJY_RoomExitComponent::HandleRoomPhaseChanged(const ULevel* RoomLevel, EJY_
 	if (RoomLevel != GetOwner()->GetLevel())
 		return;
 
-	SetOpen(NewPhase == EJY_RoomPhase::Open);
+	SetOpen(NewPhase == EJY_RoomPhase::Open && bLocked == false);
+}
+
+// [Server]
+void UJY_RoomExitComponent::SetNextRoomType(const FGameplayTag& InNextRoomType)
+{
+	/* 휴면 액터는 깨워야 바뀐 값이 나간다 */
+	GetOwner()->FlushNetDormancy();
+	NextRoomType = InNextRoomType;
+}
+
+// [Server]
+void UJY_RoomExitComponent::SetLocked(bool bNewLocked)
+{
+	bLocked = bNewLocked;
 }
 
 // [Server]

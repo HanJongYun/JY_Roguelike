@@ -50,8 +50,14 @@ private:
 
 	void FinishRoomReward();
 
-	/* 등록된 문마다 서로 다른 계열 문양을 켠다 */
+	/* 다음 칸 방에 맞게 문 구슬을 켠다 */
 	void AssignDoorElements(const AJY_PlayerController& PlayerController);
+
+	/* 등록된 문마다 서로 다른 계열 구슬을 켠다 */
+	void AssignDoorBlessingElements(const AJY_PlayerController& PlayerController);
+
+	/* 문 하나만 그 방 종류로 열고 나머지는 잠근다 */
+	void AssignSingleOpenDoor(const FGameplayTag& NextRoomType);
 
 	/* 낼 카드가 있는 계열 목록 */
 	TArray<FGameplayTag> FindOfferableElementTags(const AJY_PlayerController& PlayerController) const;
